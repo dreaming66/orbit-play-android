@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OrbitPlay" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/bitpress_yellow</item>
+        <item name="colorOnPrimary">@color/bitpress_bg</item>
+        <item name="colorSecondary">@color/bitpress_cream</item>
+        <item name="colorOnSecondary">@color/bitpress_bg</item>
+        <item name="colorSurface">@color/bitpress_panel</item>
+        <item name="colorOnSurface">@color/bitpress_cream</item>
+        <item name="colorError">@color/bitpress_error</item>
+        <item name="android:windowBackground">@color/bitpress_bg</item>
+        <item name="android:statusBarColor">@color/bitpress_bg</item>
+        <item name="android:navigationBarColor">@color/bitpress_bg</item>
+        <item name="android:textColor">@color/bitpress_cream</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+    </style>
+
+    <style name="Theme.OrbitPlay.Fullscreen" parent="Theme.OrbitPlay">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

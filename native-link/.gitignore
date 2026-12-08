@@ -1,0 +1,9 @@
+/target/
+/build/
+/dist/
+/.cache/
+/.env
+/tests/e2e/.out/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,32 @@
+# Gradle & Android
+local.properties
+.gradle/
+build/
+*/build/
+app/.cxx/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
+
+# Python build virtualenv for nanopb
+.build-venv/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Rust target output for native-link
+native-link/target/
+native-link/.env
+native-link/tests/e2e/.out/
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+*.orig
+*.log

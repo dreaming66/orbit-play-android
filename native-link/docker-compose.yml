@@ -1,0 +1,50 @@
+# Orbit Link server.
+#   Quick start:  ./install.sh
+#   By hand:      cp .env.example .env  (edit it)  &&  docker compose up -d --build
+#   With HTTPS:   set ORBIT_LINK_DOMAIN in .env, then  docker compose --profile https up -d --build
+services:
+  orbit-link:
+    image: ${ORBIT_LINK_IMAGE:-orbit-link-server:local}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: server
+    restart: unless-stopped
+    ports:
+      - "${ORBIT_LINK_DASHBOARD_BIND:-0.0.0.0}:${ORBIT_LINK_DASHBOARD_PORT:-8080}:8080/tcp"
+      - "${ORBIT_LINK_UDP_PORT:-41700}:41700/udp"
+    environment:
+      ORBIT_LINK_PUBLIC_HOST: ${ORBIT_LINK_PUBLIC_HOST:-}
+      ORBIT_LINK_PUBLIC_UDP_PORT: ${ORBIT_LINK_UDP_PORT:-41700}
+      ORBIT_LINK_ADMIN_PASSWORD: ${ORBIT_LINK_ADMIN_PASSWORD:-}
+      ORBIT_LINK_RELAY: ${ORBIT_LINK_RELAY:-on}
+      ORBIT_LINK_RELAY_MBPS: ${ORBIT_LINK_RELAY_MBPS:-0}
+      ORBIT_LINK_OPEN_NETWORKS: ${ORBIT_LINK_OPEN_NETWORKS:-off}
+      ORBIT_LINK_MAX_DEVICES: ${ORBIT_LINK_MAX_DEVICES:-50}
+      ORBIT_LINK_MAX_NETWORKS: ${ORBIT_LINK_MAX_NETWORKS:-10000}
+      ORBIT_LINK_PRUNE_DAYS: ${ORBIT_LINK_PRUNE_DAYS:-0}
+      ORBIT_LINK_PRUNE_UNUSED_HOURS: ${ORBIT_LINK_PRUNE_UNUSED_HOURS:-0}
+      ORBIT_LINK_NAME: ${ORBIT_LINK_NAME:-Orbit Link}
+      ORBIT_LINK_TRUST_PROXY: ${ORBIT_LINK_TRUST_PROXY:-}
+      ORBIT_LINK_CLIENT_IP_HEADER: ${ORBIT_LINK_CLIENT_IP_HEADER:-}
+    volumes:
+      - orbit-link-data:/data
+
+  # Optional HTTPS front end with automatic certificates (profile "https").
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    environment:
+      ORBIT_LINK_DOMAIN: ${ORBIT_LINK_DOMAIN:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [orbit-link]
+
+volumes:
+  orbit-link-data:
+  caddy-data:

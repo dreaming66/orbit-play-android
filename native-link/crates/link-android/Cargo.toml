@@ -1,0 +1,16 @@
+[package]
+name = "link-android"
+description = "Orbit Link embedded JNI/C-ABI library for Android"
+license = "GPL-3.0-or-later"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lib]
+name = "orbit_link_android"
+crate-type = ["staticlib"]
+
+[dependencies]
+link-core.workspace = true
+serde_json.workspace = true

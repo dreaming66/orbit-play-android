@@ -1,0 +1,15 @@
+[package]
+name = "link-ps5"
+description = "Orbit Link inside the Orbit Play helper for jailbroken PS5 consoles"
+license = "GPL-3.0-or-later"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[dependencies]
+link-core.workspace = true

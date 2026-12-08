@@ -1,0 +1,1358 @@
+// SPDX-License-Identifier: LicenseRef-AGPL-3.0-only-OpenSSL
+
+#include <jni.h>
+
+#include <android/log.h>
+
+#include <chiaki/common.h>
+#include <chiaki/log.h>
+#include <chiaki/session.h>
+#include <chiaki/discoveryservice.h>
+#include <chiaki/regist.h>
+#include <chiaki/opusencoder.h>
+#include <chiaki/packetstats.h>
+
+#include <stdlib.h>
+#include <string.h>
+#include <linux/in.h>
+#include <linux/in6.h>
+#include <arpa/inet.h>
+
+#include "video-decoder.h"
+#include "audio-decoder.h"
+#include "audio-output.h"
+#include "log.h"
+#include "chiaki-jni.h"
+
+#ifdef ORBIT_LINK_AVAILABLE
+extern int orbit_link_android_start(const char *data_dir, const char *device_name);
+extern int orbit_link_android_is_running(void);
+extern char *orbit_link_android_last_error(void);
+extern char *orbit_link_android_call(const char *action, const char *fields_json);
+extern void orbit_link_android_stop(void);
+extern void orbit_link_android_free_str(char *ptr);
+#endif
+
+#define HAPTIC_RUMBLE_MIN_STRENGTH 1000
+#define RUMBLE_HAPTICS_PACKETS_PER_RUMBLE 2
+#define MICROPHONE_SAMPLES 480
+
+static char *strdup_jni(const char *str)
+{
+	if(!str)
+		return NULL;
+	char *r = strdup(str);
+	if(!r)
+		return NULL;
+	for(char *c = r; *c; c++)
+	{
+		if(*c & (1 << 7))
+			*c = '?';
+	}
+	return r;
+}
+
+jobject jnistr_from_ascii(JNIEnv *env, const char *str)
+{
+	if(!str)
+		return NULL;
+	char *s = strdup_jni(str);
+	if(!s)
+		return NULL;
+	jobject r = E->NewStringUTF(env, s);
+	free(s);
+	return r;
+}
+
+static jbyteArray jnibytearray_create(JNIEnv *env, const uint8_t *buf, size_t buf_size)
+{
+	jbyteArray r = E->NewByteArray(env, (jsize)buf_size);
+	E->SetByteArrayRegion(env, r, 0, (jsize)buf_size, (const jbyte *)buf);
+	return r;
+}
+
+static jobject get_kotlin_global_object(JNIEnv *env, const char *id)
+{
+	size_t idlen = strlen(id);
+	char *sig = malloc(idlen + 3);
+	if(!sig)
+		return NULL;
+	sig[0] = 'L';
+	memcpy(sig + 1, id, idlen);
+	sig[1 + idlen] = ';';
+	sig[1 + idlen + 1] = '\0';
+	jclass cls = E->FindClass(env, id);
+	jfieldID field_id = E->GetStaticFieldID(env, cls, "INSTANCE", sig);
+	jobject r = E->GetStaticObjectField(env, cls, field_id);
+	free(sig);
+	return r;
+}
+
+static ChiakiLog global_log;
+JavaVM *global_vm;
+
+JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved)
+{
+	global_vm = vm;
+
+	android_chiaki_file_log_init(&global_log, CHIAKI_LOG_ALL & ~CHIAKI_LOG_VERBOSE, NULL);
+	CHIAKI_LOGI(&global_log, "Loading Orbit Play / Chiaki Library");
+	ChiakiErrorCode err = chiaki_lib_init();
+	CHIAKI_LOGI(&global_log, "Chiaki Library Init Result: %s\n", chiaki_error_string(err));
+	return JNI_VERSION;
+}
+
+static JNIEnv *attach_thread_jni_ex(bool *attached_out)
+{
+	JNIEnv *env = NULL;
+	if(attached_out)
+		*attached_out = false;
+	int r = (*global_vm)->GetEnv(global_vm, (void **)&env, JNI_VERSION);
+	if(r == JNI_OK)
+		return env;
+
+	if((*global_vm)->AttachCurrentThread(global_vm, &env, NULL) == 0)
+	{
+		if(attached_out)
+			*attached_out = true;
+		return env;
+	}
+
+	CHIAKI_LOGE(&global_log, "Failed to get JNIEnv from JavaVM or attach");
+	return NULL;
+}
+
+JNIEnv *attach_thread_jni()
+{
+	return attach_thread_jni_ex(NULL);
+}
+
+JNIEXPORT jstring JNICALL JNI_FCN(errorCodeToString)(JNIEnv *env, jobject obj, jint value)
+{
+	return E->NewStringUTF(env, chiaki_error_string((ChiakiErrorCode)value));
+}
+
+JNIEXPORT jstring JNICALL JNI_FCN(quitReasonToString)(JNIEnv *env, jobject obj, jint value)
+{
+	return E->NewStringUTF(env, chiaki_quit_reason_string((ChiakiQuitReason)value));
+}
+
+JNIEXPORT jboolean JNICALL JNI_FCN(quitReasonIsError)(JNIEnv *env, jobject obj, jint value)
+{
+	return chiaki_quit_reason_is_error(value);
+}
+
+JNIEXPORT jobject JNICALL JNI_FCN(videoProfilePreset)(JNIEnv *env, jobject obj, jint resolution_preset, jint fps_preset, jobject codec)
+{
+	ChiakiConnectVideoProfile profile = { 0 };
+	chiaki_connect_video_profile_preset(&profile, (ChiakiVideoResolutionPreset)resolution_preset, (ChiakiVideoFPSPreset)fps_preset);
+	jclass profile_class = E->FindClass(env, BASE_PACKAGE"/ConnectVideoProfile");
+	jmethodID profile_ctor = E->GetMethodID(env, profile_class, "<init>", "(IIIIL"BASE_PACKAGE"/Codec;)V");
+	return E->NewObject(env, profile_class, profile_ctor, profile.width, profile.height, profile.max_fps, profile.bitrate, codec);
+}
+
+typedef struct android_chiaki_session_t
+{
+	ChiakiSession session;
+	ChiakiLog *log;
+	jobject java_session;
+	jclass java_session_class;
+	jmethodID java_session_event_connected_meth;
+	jmethodID java_session_event_login_pin_request_meth;
+	jmethodID java_session_event_quit_meth;
+	jmethodID java_session_event_rumble_meth;
+	jmethodID java_session_event_trigger_effects_meth;
+	jmethodID java_session_event_haptic_intensity_meth;
+	jmethodID java_session_event_trigger_intensity_meth;
+	jmethodID java_session_event_led_color_meth;
+	jmethodID java_session_event_player_index_meth;
+	jmethodID java_session_event_keyboard_opened_meth;
+	jmethodID java_session_event_keyboard_text_changed_meth;
+	jmethodID java_session_event_keyboard_closed_meth;
+	jmethodID java_session_event_motion_reset_meth;
+	jmethodID java_session_event_video_fec_failure_meth;
+	jmethodID java_session_event_haptics_pcm_meth;
+
+	jfieldID java_controller_state_buttons;
+	jfieldID java_controller_state_l2_state;
+	jfieldID java_controller_state_r2_state;
+	jfieldID java_controller_state_left_x;
+	jfieldID java_controller_state_left_y;
+	jfieldID java_controller_state_right_x;
+	jfieldID java_controller_state_right_y;
+	jfieldID java_controller_state_touches;
+	jfieldID java_controller_state_gyro_x;
+	jfieldID java_controller_state_gyro_y;
+	jfieldID java_controller_state_gyro_z;
+	jfieldID java_controller_state_accel_x;
+	jfieldID java_controller_state_accel_y;
+	jfieldID java_controller_state_accel_z;
+	jfieldID java_controller_state_orient_x;
+	jfieldID java_controller_state_orient_y;
+	jfieldID java_controller_state_orient_z;
+	jfieldID java_controller_state_orient_w;
+	jfieldID java_controller_touch_x;
+	jfieldID java_controller_touch_y;
+	jfieldID java_controller_touch_id;
+
+	AndroidChiakiVideoDecoder video_decoder;
+	AndroidChiakiAudioDecoder audio_decoder;
+	void *audio_output;
+
+	ChiakiOpusEncoder opus_encoder;
+	ChiakiMutex mic_mutex;
+	bool mic_connected;
+
+	ChiakiMutex haptics_mutex;
+	uint32_t haptics_rumble_sum;
+	int haptics_rumble_packets;
+	bool haptics_rumble_on;
+	int ps5_rumble_intensity;
+	int ps5_trigger_intensity;
+	float rumble_multiplier;
+	bool usb_haptics_pcm_enabled;
+	double last_packet_loss;
+} AndroidChiakiSession;
+
+static void android_chiaki_haptics_header(ChiakiAudioHeader *header, void *user)
+{
+	(void)header;
+	(void)user;
+}
+
+static void android_chiaki_haptics_frame(uint8_t *buf, size_t buf_size, void *user)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)user;
+	if(!buf || buf_size == 0 || (buf_size % (2 * sizeof(int16_t))) != 0)
+		return;
+	const size_t frames = buf_size / (2 * sizeof(int16_t));
+	const int16_t *samples = (const int16_t *)buf;
+
+	chiaki_mutex_lock(&session->haptics_mutex);
+	if(session->ps5_rumble_intensity < 0)
+	{
+		chiaki_mutex_unlock(&session->haptics_mutex);
+		return;
+	}
+	bool forward_pcm = session->usb_haptics_pcm_enabled;
+	if(forward_pcm)
+	{
+		chiaki_mutex_unlock(&session->haptics_mutex);
+		bool attached = false;
+		JNIEnv *env = attach_thread_jni_ex(&attached);
+		if(env)
+		{
+			jbyteArray arr = jnibytearray_create(env, buf, buf_size);
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_haptics_pcm_meth, arr);
+			E->DeleteLocalRef(env, arr);
+			if(attached)
+				(*global_vm)->DetachCurrentThread(global_vm);
+		}
+		return;
+	}
+
+	uint32_t sum[2] = { 0, 0 };
+	for(size_t i = 0; i < frames; i++)
+	{
+		for(int side = 0; side < 2; side++)
+		{
+			int v = (int)samples[i * 2 + side];
+			sum[side] += (uint32_t)(v < 0 ? -v : v) * 2U;
+		}
+	}
+	uint32_t max_sum = sum[0] > sum[1] ? sum[0] : sum[1];
+	uint32_t strength = (uint32_t)(max_sum / frames);
+	if(strength <= HAPTIC_RUMBLE_MIN_STRENGTH)
+		strength = 0;
+	strength = (uint32_t)((float)strength * session->rumble_multiplier);
+	if(strength > UINT16_MAX)
+		strength = UINT16_MAX;
+	if(strength > 0 && strength < (1U << 9))
+		strength = (1U << 9);
+
+	session->haptics_rumble_sum += strength;
+	if(++session->haptics_rumble_packets < RUMBLE_HAPTICS_PACKETS_PER_RUMBLE)
+	{
+		chiaki_mutex_unlock(&session->haptics_mutex);
+		return;
+	}
+	int average = (int)(session->haptics_rumble_sum / RUMBLE_HAPTICS_PACKETS_PER_RUMBLE);
+	session->haptics_rumble_sum = 0;
+	session->haptics_rumble_packets = 0;
+	bool send = average > 0 || session->haptics_rumble_on;
+	session->haptics_rumble_on = average > 0;
+	chiaki_mutex_unlock(&session->haptics_mutex);
+
+	if(send)
+	{
+		bool attached = false;
+		JNIEnv *env = attach_thread_jni_ex(&attached);
+		if(env)
+		{
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_rumble_meth, (jint)average, (jint)average, (jint)1);
+			if(attached)
+				(*global_vm)->DetachCurrentThread(global_vm);
+		}
+	}
+}
+
+static void android_chiaki_event_cb(ChiakiEvent *event, void *user)
+{
+	AndroidChiakiSession *session = user;
+
+	bool attached = false;
+	JNIEnv *env = attach_thread_jni_ex(&attached);
+	if(!env)
+		return;
+
+	switch(event->type)
+	{
+		case CHIAKI_EVENT_CONNECTED:
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_connected_meth);
+			break;
+		case CHIAKI_EVENT_LOGIN_PIN_REQUEST:
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_login_pin_request_meth,
+							  (jboolean)event->login_pin_request.pin_incorrect);
+			break;
+		case CHIAKI_EVENT_QUIT:
+		{
+			char *reason_str = strdup_jni(event->quit.reason_str);
+			jstring reason_str_java = reason_str ? E->NewStringUTF(env, reason_str) : NULL;
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_quit_meth,
+							  (jint)event->quit.reason,
+							  reason_str_java);
+			if(reason_str_java)
+				E->DeleteLocalRef(env, reason_str_java);
+			free(reason_str);
+			break;
+		}
+		case CHIAKI_EVENT_RUMBLE:
+		{
+			chiaki_mutex_lock(&session->haptics_mutex);
+			int rumble_int = session->ps5_rumble_intensity;
+			float mult = session->rumble_multiplier;
+			chiaki_mutex_unlock(&session->haptics_mutex);
+			if(rumble_int >= 0)
+			{
+				int left16 = (int)(event->rumble.left * mult * 257.0f);
+				int right16 = (int)(event->rumble.right * mult * 257.0f);
+				if(left16 > 65535) left16 = 65535;
+				if(right16 > 65535) right16 = 65535;
+				E->CallVoidMethod(env, session->java_session,
+								  session->java_session_event_rumble_meth,
+								  (jint)left16,
+								  (jint)right16,
+								  (jint)0);
+			}
+			break;
+		}
+		case CHIAKI_EVENT_TRIGGER_EFFECTS:
+		{
+			chiaki_mutex_lock(&session->haptics_mutex);
+			int trig_int = session->ps5_trigger_intensity;
+			chiaki_mutex_unlock(&session->haptics_mutex);
+			if(trig_int >= 0)
+			{
+				jbyteArray left_arr = jnibytearray_create(env, event->trigger_effects.left, sizeof(event->trigger_effects.left));
+				jbyteArray right_arr = jnibytearray_create(env, event->trigger_effects.right, sizeof(event->trigger_effects.right));
+				E->CallVoidMethod(env, session->java_session,
+								  session->java_session_event_trigger_effects_meth,
+								  (jint)event->trigger_effects.type_left,
+								  left_arr,
+								  (jint)event->trigger_effects.type_right,
+								  right_arr);
+				E->DeleteLocalRef(env, left_arr);
+				E->DeleteLocalRef(env, right_arr);
+			}
+			break;
+		}
+		case CHIAKI_EVENT_HAPTIC_INTENSITY:
+		{
+			chiaki_mutex_lock(&session->haptics_mutex);
+			switch(event->intensity)
+			{
+				case Off: session->ps5_rumble_intensity = -1; session->rumble_multiplier = 0.0f; break;
+				case Strong: session->ps5_rumble_intensity = 0x00; session->rumble_multiplier = 1.0f; break;
+				case Medium: session->ps5_rumble_intensity = 0x02; session->rumble_multiplier = 0.5f; break;
+				case Weak: session->ps5_rumble_intensity = 0x03; session->rumble_multiplier = 0.33f; break;
+			}
+			int intensity_byte = session->ps5_rumble_intensity < 0 ? 0x0F : session->ps5_rumble_intensity;
+			chiaki_mutex_unlock(&session->haptics_mutex);
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_haptic_intensity_meth,
+							  (jint)intensity_byte);
+			break;
+		}
+		case CHIAKI_EVENT_TRIGGER_INTENSITY:
+		{
+			chiaki_mutex_lock(&session->haptics_mutex);
+			switch(event->intensity)
+			{
+				case Off: session->ps5_trigger_intensity = -1; break;
+				case Strong: session->ps5_trigger_intensity = 0x00; break;
+				case Medium: session->ps5_trigger_intensity = 0x60; break;
+				case Weak: session->ps5_trigger_intensity = 0x90; break;
+			}
+			int intensity_byte = session->ps5_trigger_intensity < 0 ? 0xF0 : session->ps5_trigger_intensity;
+			chiaki_mutex_unlock(&session->haptics_mutex);
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_trigger_intensity_meth,
+							  (jint)intensity_byte);
+			break;
+		}
+		case CHIAKI_EVENT_LED_COLOR:
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_led_color_meth,
+							  (jint)event->led_state[0],
+							  (jint)event->led_state[1],
+							  (jint)event->led_state[2]);
+			break;
+		case CHIAKI_EVENT_PLAYER_INDEX:
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_player_index_meth,
+							  (jint)event->player_index);
+			break;
+		case CHIAKI_EVENT_KEYBOARD_OPEN:
+		{
+			jstring text = event->keyboard.text_str ? E->NewStringUTF(env, event->keyboard.text_str) : E->NewStringUTF(env, "");
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_keyboard_opened_meth, text);
+			if(text)
+				E->DeleteLocalRef(env, text);
+			break;
+		}
+		case CHIAKI_EVENT_KEYBOARD_TEXT_CHANGE:
+		{
+			jstring text = event->keyboard.text_str ? E->NewStringUTF(env, event->keyboard.text_str) : E->NewStringUTF(env, "");
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_keyboard_text_changed_meth, text);
+			if(text)
+				E->DeleteLocalRef(env, text);
+			break;
+		}
+		case CHIAKI_EVENT_KEYBOARD_REMOTE_CLOSE:
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_keyboard_closed_meth);
+			break;
+		case CHIAKI_EVENT_MOTION_RESET:
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_motion_reset_meth);
+			break;
+		case CHIAKI_EVENT_VIDEO_FEC_FAILURE:
+			E->CallVoidMethod(env, session->java_session,
+							  session->java_session_event_video_fec_failure_meth,
+							  (jint)event->video_fec_failure.frame_index,
+							  (jboolean)event->video_fec_failure.idr_request_sent);
+			break;
+		default:
+			break;
+	}
+
+	if(attached)
+		(*global_vm)->DetachCurrentThread(global_vm);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionCreate)(JNIEnv *env, jobject obj, jobject result, jobject connect_info_obj, jstring log_file_str, jboolean log_verbose, jobject java_session)
+{
+	AndroidChiakiSession *session = NULL;
+	ChiakiLog *log = malloc(sizeof(ChiakiLog));
+	const char *log_file = log_file_str ? E->GetStringUTFChars(env, log_file_str, NULL) : NULL;
+	android_chiaki_file_log_init(log, log_verbose ? CHIAKI_LOG_ALL : (CHIAKI_LOG_ALL & ~CHIAKI_LOG_VERBOSE), log_file);
+	if(log_file)
+		E->ReleaseStringUTFChars(env, log_file_str, log_file);
+
+	ChiakiErrorCode err = CHIAKI_ERR_SUCCESS;
+	char *host_str = NULL;
+
+	jclass result_class = E->GetObjectClass(env, result);
+
+	jclass connect_info_class = E->GetObjectClass(env, connect_info_obj);
+	jboolean ps5 = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "ps5", "Z"));
+	jstring host_string = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "host", "Ljava/lang/String;"));
+	jbyteArray regist_key_array = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "registKey", "[B"));
+	jbyteArray morning_array = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "morning", "[B"));
+	jobject connect_video_profile_obj = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "videoProfile", "L"BASE_PACKAGE"/ConnectVideoProfile;"));
+	jclass connect_video_profile_class = E->GetObjectClass(env, connect_video_profile_obj);
+
+	jboolean enable_keyboard = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "enableKeyboard", "Z"));
+	jboolean enable_dualsense = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "enableDualsense", "Z"));
+	jboolean disable_audio = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "disableAudio", "Z"));
+	jboolean disable_video = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "disableVideo", "Z"));
+	jdouble packet_loss_max = E->GetDoubleField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "packetLossMax", "D"));
+	jboolean enable_idr_on_fec_failure = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "enableIdrOnFecFailure", "Z"));
+	jboolean auto_regist = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "autoRegist", "Z"));
+	jbyteArray psn_account_id_array = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "psnAccountId", "[B"));
+	jboolean hardware_decoding = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "hardwareDecoding", "Z"));
+	jint mtu_max = E->GetIntField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "mtuMax", "I"));
+	jint av_reorder_timeout_us = E->GetIntField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "avReorderTimeoutUs", "I"));
+
+	ChiakiConnectInfo connect_info = { 0 };
+	connect_info.ps5 = ps5;
+
+	const char *str_borrow = E->GetStringUTFChars(env, host_string, NULL);
+	connect_info.host = host_str = strdup(str_borrow);
+	E->ReleaseStringUTFChars(env, host_string, str_borrow);
+	if(!connect_info.host)
+	{
+		err = CHIAKI_ERR_MEMORY;
+		goto beach;
+	}
+
+	if(E->GetArrayLength(env, regist_key_array) != sizeof(connect_info.regist_key))
+	{
+		CHIAKI_LOGE(log, "Regist Key passed from Java has invalid length");
+		err = CHIAKI_ERR_INVALID_DATA;
+		goto beach;
+	}
+	jbyte *bytes = E->GetByteArrayElements(env, regist_key_array, NULL);
+	memcpy(connect_info.regist_key, bytes, sizeof(connect_info.regist_key));
+	E->ReleaseByteArrayElements(env, regist_key_array, bytes, JNI_ABORT);
+
+	if(E->GetArrayLength(env, morning_array) != sizeof(connect_info.morning))
+	{
+		CHIAKI_LOGE(log, "Morning passed from Java has invalid length");
+		err = CHIAKI_ERR_INVALID_DATA;
+		goto beach;
+	}
+	bytes = E->GetByteArrayElements(env, morning_array, NULL);
+	memcpy(connect_info.morning, bytes, sizeof(connect_info.morning));
+	E->ReleaseByteArrayElements(env, morning_array, bytes, JNI_ABORT);
+
+	if(psn_account_id_array && E->GetArrayLength(env, psn_account_id_array) == sizeof(connect_info.psn_account_id))
+	{
+		bytes = E->GetByteArrayElements(env, psn_account_id_array, NULL);
+		memcpy(connect_info.psn_account_id, bytes, sizeof(connect_info.psn_account_id));
+		E->ReleaseByteArrayElements(env, psn_account_id_array, bytes, JNI_ABORT);
+	}
+
+	connect_info.video_profile.width = (unsigned int)E->GetIntField(env, connect_video_profile_obj, E->GetFieldID(env, connect_video_profile_class, "width", "I"));
+	connect_info.video_profile.height = (unsigned int)E->GetIntField(env, connect_video_profile_obj, E->GetFieldID(env, connect_video_profile_class, "height", "I"));
+	connect_info.video_profile.max_fps = (unsigned int)E->GetIntField(env, connect_video_profile_obj, E->GetFieldID(env, connect_video_profile_class, "maxFPS", "I"));
+	connect_info.video_profile.bitrate = (unsigned int)E->GetIntField(env, connect_video_profile_obj, E->GetFieldID(env, connect_video_profile_class, "bitrate", "I"));
+
+	jobject codec_obj = E->GetObjectField(env, connect_video_profile_obj, E->GetFieldID(env, connect_video_profile_class, "codec", "L"BASE_PACKAGE"/Codec;"));
+	jclass codec_class = E->GetObjectClass(env, codec_obj);
+	jint target_value = E->GetIntField(env, codec_obj, E->GetFieldID(env, codec_class, "value", "I"));
+	connect_info.video_profile.codec = (ChiakiCodec)target_value;
+
+	connect_info.video_profile_auto_downgrade = true;
+	connect_info.enable_keyboard = enable_keyboard;
+	connect_info.enable_dualsense = enable_dualsense;
+	connect_info.auto_regist = auto_regist;
+	connect_info.packet_loss_max = packet_loss_max;
+	connect_info.enable_idr_on_fec_failure = enable_idr_on_fec_failure;
+	connect_info.mtu_max = mtu_max > 0 ? (uint32_t)mtu_max : 0;
+	connect_info.av_reorder_timeout_us = av_reorder_timeout_us > 0 ? (uint32_t)av_reorder_timeout_us : 0;
+	if(disable_audio && disable_video)
+		connect_info.audio_video_disabled = CHIAKI_AUDIO_VIDEO_DISABLED;
+	else if(disable_audio)
+		connect_info.audio_video_disabled = CHIAKI_AUDIO_DISABLED;
+	else if(disable_video)
+		connect_info.audio_video_disabled = CHIAKI_VIDEO_DISABLED;
+	else
+		connect_info.audio_video_disabled = CHIAKI_NONE_DISABLED;
+
+	session = CHIAKI_NEW(AndroidChiakiSession);
+	if(!session)
+	{
+		err = CHIAKI_ERR_MEMORY;
+		goto beach;
+	}
+	memset(session, 0, sizeof(AndroidChiakiSession));
+	session->log = log;
+	session->rumble_multiplier = 1.0f;
+	session->ps5_rumble_intensity = 0x00;
+	session->ps5_trigger_intensity = 0x00;
+
+	err = android_chiaki_video_decoder_init(&session->video_decoder, log, connect_info.video_profile.width, connect_info.video_profile.height,
+			connect_info.ps5 ? connect_info.video_profile.codec : CHIAKI_CODEC_H264, hardware_decoding);
+	if(err != CHIAKI_ERR_SUCCESS)
+	{
+		free(session);
+		session = NULL;
+		goto beach;
+	}
+
+	err = android_chiaki_audio_decoder_init(&session->audio_decoder, log);
+	if(err != CHIAKI_ERR_SUCCESS)
+	{
+		android_chiaki_video_decoder_fini(&session->video_decoder);
+		free(session);
+		session = NULL;
+		goto beach;
+	}
+
+	session->audio_output = android_chiaki_audio_output_new(log);
+	android_chiaki_audio_decoder_set_cb(&session->audio_decoder, android_chiaki_audio_output_settings, android_chiaki_audio_output_frame, session->audio_output);
+
+	chiaki_mutex_init(&session->mic_mutex, false);
+	chiaki_mutex_init(&session->haptics_mutex, false);
+	chiaki_opus_encoder_init(&session->opus_encoder, log);
+
+	err = chiaki_session_init(&session->session, &connect_info, log);
+	if(err != CHIAKI_ERR_SUCCESS)
+	{
+		CHIAKI_LOGE(log, "JNI ChiakiSession failed to init");
+		chiaki_opus_encoder_fini(&session->opus_encoder);
+		chiaki_mutex_fini(&session->mic_mutex);
+		chiaki_mutex_fini(&session->haptics_mutex);
+		android_chiaki_video_decoder_fini(&session->video_decoder);
+		android_chiaki_audio_decoder_fini(&session->audio_decoder);
+		android_chiaki_audio_output_free(session->audio_output);
+		free(session);
+		session = NULL;
+		goto beach;
+	}
+
+	ChiakiAudioHeader mic_header;
+	chiaki_audio_header_set(&mic_header, 2, 16, MICROPHONE_SAMPLES * 100, MICROPHONE_SAMPLES);
+	chiaki_opus_encoder_header(&mic_header, &session->opus_encoder, &session->session);
+
+	session->java_session = E->NewGlobalRef(env, java_session);
+	session->java_session_class = E->NewGlobalRef(env, E->GetObjectClass(env, session->java_session));
+	session->java_session_event_connected_meth = E->GetMethodID(env, session->java_session_class, "eventConnected", "()V");
+	session->java_session_event_login_pin_request_meth = E->GetMethodID(env, session->java_session_class, "eventLoginPinRequest", "(Z)V");
+	session->java_session_event_quit_meth = E->GetMethodID(env, session->java_session_class, "eventQuit", "(ILjava/lang/String;)V");
+	session->java_session_event_rumble_meth = E->GetMethodID(env, session->java_session_class, "eventRumble", "(III)V");
+	session->java_session_event_trigger_effects_meth = E->GetMethodID(env, session->java_session_class, "eventTriggerEffects", "(I[BI[B)V");
+	session->java_session_event_haptic_intensity_meth = E->GetMethodID(env, session->java_session_class, "eventHapticIntensity", "(I)V");
+	session->java_session_event_trigger_intensity_meth = E->GetMethodID(env, session->java_session_class, "eventTriggerIntensity", "(I)V");
+	session->java_session_event_led_color_meth = E->GetMethodID(env, session->java_session_class, "eventLedColor", "(III)V");
+	session->java_session_event_player_index_meth = E->GetMethodID(env, session->java_session_class, "eventPlayerIndex", "(I)V");
+	session->java_session_event_keyboard_opened_meth = E->GetMethodID(env, session->java_session_class, "eventKeyboardOpened", "(Ljava/lang/String;)V");
+	session->java_session_event_keyboard_text_changed_meth = E->GetMethodID(env, session->java_session_class, "eventKeyboardTextChanged", "(Ljava/lang/String;)V");
+	session->java_session_event_keyboard_closed_meth = E->GetMethodID(env, session->java_session_class, "eventKeyboardClosed", "()V");
+	session->java_session_event_motion_reset_meth = E->GetMethodID(env, session->java_session_class, "eventMotionReset", "()V");
+	session->java_session_event_video_fec_failure_meth = E->GetMethodID(env, session->java_session_class, "eventVideoFecFailure", "(IZ)V");
+	session->java_session_event_haptics_pcm_meth = E->GetMethodID(env, session->java_session_class, "eventHapticsPcm", "([B)V");
+
+	jclass controller_state_class = E->FindClass(env, BASE_PACKAGE"/ControllerState");
+	session->java_controller_state_buttons = E->GetFieldID(env, controller_state_class, "buttons", "I");
+	session->java_controller_state_l2_state = E->GetFieldID(env, controller_state_class, "l2State", "B");
+	session->java_controller_state_r2_state = E->GetFieldID(env, controller_state_class, "r2State", "B");
+	session->java_controller_state_left_x = E->GetFieldID(env, controller_state_class, "leftX", "S");
+	session->java_controller_state_left_y = E->GetFieldID(env, controller_state_class, "leftY", "S");
+	session->java_controller_state_right_x = E->GetFieldID(env, controller_state_class, "rightX", "S");
+	session->java_controller_state_right_y = E->GetFieldID(env, controller_state_class, "rightY", "S");
+	session->java_controller_state_touches = E->GetFieldID(env, controller_state_class, "touches", "[L"BASE_PACKAGE"/ControllerTouch;");
+	session->java_controller_state_gyro_x = E->GetFieldID(env, controller_state_class, "gyroX", "F");
+	session->java_controller_state_gyro_y = E->GetFieldID(env, controller_state_class, "gyroY", "F");
+	session->java_controller_state_gyro_z = E->GetFieldID(env, controller_state_class, "gyroZ", "F");
+	session->java_controller_state_accel_x = E->GetFieldID(env, controller_state_class, "accelX", "F");
+	session->java_controller_state_accel_y = E->GetFieldID(env, controller_state_class, "accelY", "F");
+	session->java_controller_state_accel_z = E->GetFieldID(env, controller_state_class, "accelZ", "F");
+	session->java_controller_state_orient_x = E->GetFieldID(env, controller_state_class, "orientX", "F");
+	session->java_controller_state_orient_y = E->GetFieldID(env, controller_state_class, "orientY", "F");
+	session->java_controller_state_orient_z = E->GetFieldID(env, controller_state_class, "orientZ", "F");
+	session->java_controller_state_orient_w = E->GetFieldID(env, controller_state_class, "orientW", "F");
+
+	jclass controller_touch_class = E->FindClass(env, BASE_PACKAGE"/ControllerTouch");
+	session->java_controller_touch_x = E->GetFieldID(env, controller_touch_class, "x", "S");
+	session->java_controller_touch_y = E->GetFieldID(env, controller_touch_class, "y", "S");
+	session->java_controller_touch_id = E->GetFieldID(env, controller_touch_class, "id", "B");
+
+	chiaki_session_set_event_cb(&session->session, android_chiaki_event_cb, session);
+	chiaki_session_set_video_sample_cb(&session->session, android_chiaki_video_decoder_video_sample, &session->video_decoder);
+
+	ChiakiAudioSink audio_sink;
+	android_chiaki_audio_decoder_get_sink(&session->audio_decoder, &audio_sink);
+	chiaki_session_set_audio_sink(&session->session, &audio_sink);
+
+	if(enable_dualsense)
+	{
+		ChiakiAudioSink haptics_sink;
+		haptics_sink.user = session;
+		haptics_sink.header_cb = android_chiaki_haptics_header;
+		haptics_sink.frame_cb = android_chiaki_haptics_frame;
+		chiaki_session_set_haptics_sink(&session->session, &haptics_sink);
+	}
+
+beach:
+	if(!session && log)
+	{
+		android_chiaki_file_log_fini(log);
+		free(log);
+	}
+
+	free(host_str);
+	E->SetIntField(env, result, E->GetFieldID(env, result_class, "errorCode", "I"), (jint)err);
+	E->SetLongField(env, result, E->GetFieldID(env, result_class, "ptr", "J"), (jlong)session);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionFree)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session)
+		return;
+	CHIAKI_LOGI(session->log, "Shutting down JNI Session");
+	chiaki_session_fini(&session->session);
+	chiaki_opus_encoder_fini(&session->opus_encoder);
+	chiaki_mutex_fini(&session->mic_mutex);
+	chiaki_mutex_fini(&session->haptics_mutex);
+	android_chiaki_video_decoder_fini(&session->video_decoder);
+	android_chiaki_audio_decoder_fini(&session->audio_decoder);
+	android_chiaki_audio_output_free(session->audio_output);
+	E->DeleteGlobalRef(env, session->java_session);
+	E->DeleteGlobalRef(env, session->java_session_class);
+	CHIAKI_LOGI(session->log, "JNI Session has quit");
+	android_chiaki_file_log_fini(session->log);
+	free(session->log);
+	free(session);
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionStart)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	CHIAKI_LOGI(session->log, "Start JNI Session");
+	return chiaki_session_start(&session->session);
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionStop)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session)
+		return CHIAKI_ERR_SUCCESS;
+	CHIAKI_LOGI(session->log, "Stop JNI Session");
+	if(session->audio_output)
+		android_chiaki_audio_output_stop(session->audio_output);
+	return chiaki_session_stop(&session->session);
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionJoin)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	CHIAKI_LOGI(session->log, "Join JNI Session");
+	return chiaki_session_join(&session->session);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionSetSurface)(JNIEnv *env, jobject obj, jlong ptr, jobject surface)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(session)
+		android_chiaki_video_decoder_set_surface(&session->video_decoder, env, surface);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionSetSoundMuted)(JNIEnv *env, jobject obj, jlong ptr, jboolean muted)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(session && session->audio_output)
+		android_chiaki_audio_output_set_muted(session->audio_output, muted);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionSetUsbHapticsPcmEnabled)(JNIEnv *env, jobject obj, jlong ptr, jboolean enabled)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session)
+		return;
+	chiaki_mutex_lock(&session->haptics_mutex);
+	session->usb_haptics_pcm_enabled = enabled;
+	chiaki_mutex_unlock(&session->haptics_mutex);
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionConnectMicrophone)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session)
+		return CHIAKI_ERR_UNINITIALIZED;
+	chiaki_mutex_lock(&session->mic_mutex);
+	ChiakiErrorCode err = CHIAKI_ERR_SUCCESS;
+	if(!session->mic_connected)
+	{
+		err = chiaki_session_connect_microphone(&session->session);
+		if(err == CHIAKI_ERR_SUCCESS)
+			session->mic_connected = true;
+	}
+	chiaki_mutex_unlock(&session->mic_mutex);
+	return (jint)err;
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionToggleMicrophone)(JNIEnv *env, jobject obj, jlong ptr, jboolean muted)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session)
+		return CHIAKI_ERR_UNINITIALIZED;
+	return (jint)chiaki_session_toggle_microphone(&session->session, muted);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionSendMicPcm)(JNIEnv *env, jobject obj, jlong ptr, jshortArray pcm_array, jint count)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session || !pcm_array || count != MICROPHONE_SAMPLES * 2)
+		return;
+	jshort *pcm = E->GetShortArrayElements(env, pcm_array, NULL);
+	if(!pcm)
+		return;
+	chiaki_mutex_lock(&session->mic_mutex);
+	chiaki_opus_encoder_frame((int16_t *)pcm, &session->opus_encoder);
+	chiaki_mutex_unlock(&session->mic_mutex);
+	E->ReleaseShortArrayElements(env, pcm_array, pcm, JNI_ABORT);
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionKeyboardSetText)(JNIEnv *env, jobject obj, jlong ptr, jstring text_java)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session || !text_java)
+		return CHIAKI_ERR_UNINITIALIZED;
+	const char *text = E->GetStringUTFChars(env, text_java, NULL);
+	ChiakiErrorCode err = chiaki_session_keyboard_set_text(&session->session, text);
+	E->ReleaseStringUTFChars(env, text_java, text);
+	return (jint)err;
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionKeyboardAccept)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return session ? (jint)chiaki_session_keyboard_accept(&session->session) : CHIAKI_ERR_UNINITIALIZED;
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionKeyboardReject)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return session ? (jint)chiaki_session_keyboard_reject(&session->session) : CHIAKI_ERR_UNINITIALIZED;
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionGoHome)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return session ? (jint)chiaki_session_go_home(&session->session) : CHIAKI_ERR_UNINITIALIZED;
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionGotoBed)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return session ? (jint)chiaki_session_goto_bed(&session->session) : CHIAKI_ERR_UNINITIALIZED;
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionRequestIdr)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return session ? (jint)chiaki_session_request_idr(&session->session) : CHIAKI_ERR_UNINITIALIZED;
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionGetVideoStats)(JNIEnv *env, jobject obj, jlong ptr, jdoubleArray out_array)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session || !out_array || E->GetArrayLength(env, out_array) < 4)
+		return;
+	double fps = 0.0;
+	uint64_t frames = 0;
+	bool is_hw = true;
+	android_chiaki_video_decoder_get_stats(&session->video_decoder, &fps, &frames, &is_hw);
+
+	uint64_t rx = 0, lost = 0;
+	chiaki_packet_stats_get(&session->session.stream_connection.packet_stats, true, &rx, &lost);
+	uint64_t total = rx + lost;
+	if(total > 0)
+		session->last_packet_loss = (double)lost / (double)total;
+	else if(rx == 0 && lost == 0)
+		session->last_packet_loss = session->last_packet_loss * 0.5;
+
+	jdouble values[4] = {
+		fps,
+		session->last_packet_loss,
+		(jdouble)frames,
+		is_hw ? 1.0 : 0.0
+	};
+	E->SetDoubleArrayRegion(env, out_array, 0, 4, values);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionSetControllerState)(JNIEnv *env, jobject obj, jlong ptr, jobject controller_state_java)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session)
+		return;
+	ChiakiControllerState controller_state;
+	chiaki_controller_state_set_idle(&controller_state);
+	controller_state.buttons = (uint32_t)E->GetIntField(env, controller_state_java, session->java_controller_state_buttons);
+	controller_state.l2_state = (uint8_t)E->GetByteField(env, controller_state_java, session->java_controller_state_l2_state);
+	controller_state.r2_state = (uint8_t)E->GetByteField(env, controller_state_java, session->java_controller_state_r2_state);
+	controller_state.left_x = (int16_t)E->GetShortField(env, controller_state_java, session->java_controller_state_left_x);
+	controller_state.left_y = (int16_t)E->GetShortField(env, controller_state_java, session->java_controller_state_left_y);
+	controller_state.right_x = (int16_t)E->GetShortField(env, controller_state_java, session->java_controller_state_right_x);
+	controller_state.right_y = (int16_t)E->GetShortField(env, controller_state_java, session->java_controller_state_right_y);
+	jobjectArray touch_array = E->GetObjectField(env, controller_state_java, session->java_controller_state_touches);
+	size_t touch_array_len = (size_t)E->GetArrayLength(env, touch_array);
+	for(size_t i = 0; i < CHIAKI_CONTROLLER_TOUCHES_MAX; i++)
+	{
+		if(i < touch_array_len)
+		{
+			jobject touch = E->GetObjectArrayElement(env, touch_array, i);
+			controller_state.touches[i].x = (uint16_t)E->GetShortField(env, touch, session->java_controller_touch_x);
+			controller_state.touches[i].y = (uint16_t)E->GetShortField(env, touch, session->java_controller_touch_y);
+			controller_state.touches[i].id = (int8_t)E->GetByteField(env, touch, session->java_controller_touch_id);
+			E->DeleteLocalRef(env, touch);
+		}
+		else
+		{
+			controller_state.touches[i].x = 0;
+			controller_state.touches[i].y = 0;
+			controller_state.touches[i].id = -1;
+		}
+	}
+	controller_state.gyro_x = E->GetFloatField(env, controller_state_java, session->java_controller_state_gyro_x);
+	controller_state.gyro_y = E->GetFloatField(env, controller_state_java, session->java_controller_state_gyro_y);
+	controller_state.gyro_z = E->GetFloatField(env, controller_state_java, session->java_controller_state_gyro_z);
+	controller_state.accel_x = E->GetFloatField(env, controller_state_java, session->java_controller_state_accel_x);
+	controller_state.accel_y = E->GetFloatField(env, controller_state_java, session->java_controller_state_accel_y);
+	controller_state.accel_z = E->GetFloatField(env, controller_state_java, session->java_controller_state_accel_z);
+	controller_state.orient_x = E->GetFloatField(env, controller_state_java, session->java_controller_state_orient_x);
+	controller_state.orient_y = E->GetFloatField(env, controller_state_java, session->java_controller_state_orient_y);
+	controller_state.orient_z = E->GetFloatField(env, controller_state_java, session->java_controller_state_orient_z);
+	controller_state.orient_w = E->GetFloatField(env, controller_state_java, session->java_controller_state_orient_w);
+	chiaki_session_set_controller_state(&session->session, &controller_state);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(sessionSetLoginPin)(JNIEnv *env, jobject obj, jlong ptr, jstring pin_java)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session || !pin_java)
+		return;
+	const char *pin = E->GetStringUTFChars(env, pin_java, NULL);
+	chiaki_session_set_login_pin(&session->session, (const uint8_t *)pin, strlen(pin));
+	E->ReleaseStringUTFChars(env, pin_java, pin);
+}
+
+typedef struct android_discovery_service_t
+{
+	ChiakiDiscoveryService service;
+	jobject java_service;
+	jclass java_service_class;
+	jmethodID java_service_hosts_updated_meth;
+
+	jclass host_class;
+	jmethodID host_ctor;
+	jobject host_state_unknown;
+	jobject host_state_ready;
+	jobject host_state_standby;
+} AndroidDiscoveryService;
+
+static void android_discovery_service_cb(ChiakiDiscoveryHost *hosts, size_t hosts_count, void *user)
+{
+	AndroidDiscoveryService *service = user;
+
+	CHIAKI_LOGI(&global_log, "JNI Discovery Callback got %llu hosts", (unsigned long long)hosts_count);
+
+	bool attached = false;
+	JNIEnv *env = attach_thread_jni_ex(&attached);
+	if(!env)
+		return;
+
+	jobjectArray r = E->NewObjectArray(env, (jsize)hosts_count, service->host_class, NULL);
+
+	for(size_t i = 0; i < hosts_count; i++)
+	{
+		jobject state;
+		ChiakiDiscoveryHost *host = hosts + i;
+		switch(host->state)
+		{
+			case CHIAKI_DISCOVERY_HOST_STATE_STANDBY:
+				state = service->host_state_standby;
+				break;
+			case CHIAKI_DISCOVERY_HOST_STATE_READY:
+				state = service->host_state_ready;
+				break;
+			default:
+				state = service->host_state_unknown;
+				break;
+		}
+
+		jobject o = E->NewObject(env, service->host_class, service->host_ctor,
+				state,
+				host->host_request_port,
+				jnistr_from_ascii(env, host->host_addr),
+				jnistr_from_ascii(env, host->system_version),
+				jnistr_from_ascii(env, host->device_discovery_protocol_version),
+				jnistr_from_ascii(env, host->host_name),
+				jnistr_from_ascii(env, host->host_type),
+				jnistr_from_ascii(env, host->host_id),
+				jnistr_from_ascii(env, host->running_app_titleid),
+				jnistr_from_ascii(env, host->running_app_name));
+
+		E->SetObjectArrayElement(env, r, (jsize)i, o);
+		E->DeleteLocalRef(env, o);
+	}
+
+	E->CallVoidMethod(env, service->java_service, service->java_service_hosts_updated_meth, r);
+	E->DeleteLocalRef(env, r);
+
+	if(attached)
+		(*global_vm)->DetachCurrentThread(global_vm);
+}
+
+static ChiakiErrorCode sockaddr_from_java(JNIEnv *env, jobject sockaddr_obj, struct sockaddr **addr, size_t *addr_size)
+{
+	jclass sockaddr_class = E->GetObjectClass(env, sockaddr_obj);
+	uint16_t port = (uint16_t)E->CallIntMethod(env, sockaddr_obj, E->GetMethodID(env, sockaddr_class, "getPort", "()I"));
+	jobject addr_obj = E->CallObjectMethod(env, sockaddr_obj, E->GetMethodID(env, sockaddr_class, "getAddress", "()Ljava/net/InetAddress;"));
+	jclass addr_class = E->GetObjectClass(env, addr_obj);
+	jbyteArray addr_byte_array = E->CallObjectMethod(env, addr_obj, E->GetMethodID(env, addr_class, "getAddress", "()[B"));
+	jsize addr_byte_array_len = E->GetArrayLength(env, addr_byte_array);
+
+	if(addr_byte_array_len == 4)
+	{
+		struct sockaddr_in *inaddr = CHIAKI_NEW(struct sockaddr_in);
+		if(!inaddr)
+			return CHIAKI_ERR_MEMORY;
+		memset(inaddr, 0, sizeof(*inaddr));
+		inaddr->sin_family = AF_INET;
+		jbyte *bytes = E->GetByteArrayElements(env, addr_byte_array, NULL);
+		memcpy(&inaddr->sin_addr.s_addr, bytes, sizeof(inaddr->sin_addr.s_addr));
+		E->ReleaseByteArrayElements(env, addr_byte_array, bytes, JNI_ABORT);
+		inaddr->sin_port = htons(port);
+
+		*addr = (struct sockaddr *)inaddr;
+		*addr_size = sizeof(*inaddr);
+	}
+	else if(addr_byte_array_len == 0x10)
+	{
+		struct sockaddr_in6 *inaddr6 = CHIAKI_NEW(struct sockaddr_in6);
+		if(!inaddr6)
+			return CHIAKI_ERR_MEMORY;
+		memset(inaddr6, 0, sizeof(*inaddr6));
+		inaddr6->sin6_family = AF_INET6;
+		jbyte *bytes = E->GetByteArrayElements(env, addr_byte_array, NULL);
+		memcpy(&inaddr6->sin6_addr.in6_u, bytes, sizeof(inaddr6->sin6_addr.in6_u));
+		E->ReleaseByteArrayElements(env, addr_byte_array, bytes, JNI_ABORT);
+		inaddr6->sin6_port = htons(port);
+
+		*addr = (struct sockaddr *)inaddr6;
+		*addr_size = sizeof(*inaddr6);
+	}
+	else
+		return CHIAKI_ERR_INVALID_DATA;
+
+	return CHIAKI_ERR_SUCCESS;
+}
+
+JNIEXPORT void JNICALL JNI_FCN(discoveryServiceCreate)(JNIEnv *env, jobject obj, jobject result, jobject options_obj, jobject java_service)
+{
+	jclass result_class = E->GetObjectClass(env, result);
+	ChiakiErrorCode err = CHIAKI_ERR_SUCCESS;
+	ChiakiDiscoveryServiceOptions options = { 0 };
+
+	AndroidDiscoveryService *service = CHIAKI_NEW(AndroidDiscoveryService);
+	if(!service)
+	{
+		err = CHIAKI_ERR_MEMORY;
+		goto beach;
+	}
+
+	jclass options_class = E->GetObjectClass(env, options_obj);
+
+	options.hosts_max = (size_t)E->GetLongField(env, options_obj, E->GetFieldID(env, options_class, "hostsMax", "J"));
+	options.host_drop_pings = (uint64_t)E->GetLongField(env, options_obj, E->GetFieldID(env, options_class, "hostDropPings", "J"));
+	options.ping_ms = (uint64_t)E->GetLongField(env, options_obj, E->GetFieldID(env, options_class, "pingMs", "J"));
+	options.cb = android_discovery_service_cb;
+	options.cb_user = service;
+
+	struct sockaddr *send_addr_tmp = NULL;
+	err = sockaddr_from_java(env, E->GetObjectField(env, options_obj, E->GetFieldID(env, options_class, "sendAddr", "Ljava/net/InetSocketAddress;")), &send_addr_tmp, &options.send_addr_size);
+	options.send_addr = (struct sockaddr_storage *)send_addr_tmp;
+	if(err != CHIAKI_ERR_SUCCESS)
+	{
+		CHIAKI_LOGE(&global_log, "Failed to get sockaddr from InetSocketAddress");
+		free(service);
+		service = NULL;
+		goto beach;
+	}
+
+	service->java_service = E->NewGlobalRef(env, java_service);
+	service->java_service_class = E->GetObjectClass(env, service->java_service);
+	service->java_service_hosts_updated_meth = E->GetMethodID(env, service->java_service_class, "hostsUpdated", "([L"BASE_PACKAGE"/DiscoveryHost;)V");
+
+	service->host_class = E->NewGlobalRef(env, E->FindClass(env, BASE_PACKAGE"/DiscoveryHost"));
+	service->host_ctor = E->GetMethodID(env, service->host_class, "<init>", "("
+		"L"BASE_PACKAGE"/DiscoveryHost$State;"
+		"S"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		"Ljava/lang/String;"
+		")V");
+
+	jclass host_state_class = E->FindClass(env, BASE_PACKAGE"/DiscoveryHost$State");
+	service->host_state_unknown = E->NewGlobalRef(env, E->GetStaticObjectField(env, host_state_class, E->GetStaticFieldID(env, host_state_class, "UNKNOWN", "L"BASE_PACKAGE"/DiscoveryHost$State;")));
+	service->host_state_standby = E->NewGlobalRef(env, E->GetStaticObjectField(env, host_state_class, E->GetStaticFieldID(env, host_state_class, "STANDBY", "L"BASE_PACKAGE"/DiscoveryHost$State;")));
+	service->host_state_ready = E->NewGlobalRef(env, E->GetStaticObjectField(env, host_state_class, E->GetStaticFieldID(env, host_state_class, "READY", "L"BASE_PACKAGE"/DiscoveryHost$State;")));
+
+	err = chiaki_discovery_service_init(&service->service, &options, &global_log);
+	if(err != CHIAKI_ERR_SUCCESS)
+	{
+		CHIAKI_LOGE(&global_log, "Failed to create discovery service (JNI)");
+		E->DeleteGlobalRef(env, service->java_service);
+		E->DeleteGlobalRef(env, service->host_state_unknown);
+		E->DeleteGlobalRef(env, service->host_state_standby);
+		E->DeleteGlobalRef(env, service->host_state_ready);
+		E->DeleteGlobalRef(env, service->host_class);
+		free(service);
+		service = NULL;
+		goto beach;
+	}
+
+beach:
+	free(options.send_addr);
+	E->SetIntField(env, result, E->GetFieldID(env, result_class, "errorCode", "I"), (jint)err);
+	E->SetLongField(env, result, E->GetFieldID(env, result_class, "ptr", "J"), (jlong)service);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(discoveryServiceFree)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidDiscoveryService *service = (AndroidDiscoveryService *)ptr;
+	if(!service)
+		return;
+	chiaki_discovery_service_fini(&service->service);
+	E->DeleteGlobalRef(env, service->java_service);
+	E->DeleteGlobalRef(env, service->host_state_unknown);
+	E->DeleteGlobalRef(env, service->host_state_standby);
+	E->DeleteGlobalRef(env, service->host_state_ready);
+	E->DeleteGlobalRef(env, service->host_class);
+	free(service);
+}
+
+JNIEXPORT jint JNICALL JNI_FCN(discoveryServiceWakeup)(JNIEnv *env, jobject obj, jlong ptr, jstring host_string, jlong user_credential, jboolean ps5)
+{
+	AndroidDiscoveryService *service = (AndroidDiscoveryService *)ptr;
+	const char *host = E->GetStringUTFChars(env, host_string, NULL);
+	ChiakiErrorCode r = chiaki_discovery_wakeup(&global_log, service ? &service->service.discovery : NULL, host, (uint64_t)user_credential, ps5);
+	E->ReleaseStringUTFChars(env, host_string, host);
+	return r;
+}
+
+typedef struct android_chiaki_regist_t
+{
+	AndroidChiakiJNILog log;
+	ChiakiRegist regist;
+
+	jobject java_regist;
+	jmethodID java_regist_event_meth;
+
+	jclass java_target_class;
+
+	jobject java_regist_event_canceled;
+	jobject java_regist_event_failed;
+	jclass java_regist_event_success_class;
+	jmethodID java_regist_event_success_ctor;
+
+	jclass java_regist_host_class;
+	jmethodID java_regist_host_ctor;
+} AndroidChiakiRegist;
+
+static jobject create_jni_target(JNIEnv *env, jclass target_class, ChiakiTarget target)
+{
+	jmethodID meth = E->GetStaticMethodID(env, target_class, "fromValue", "(I)L"BASE_PACKAGE"/Target;");
+	return E->CallStaticObjectMethod(env, target_class, meth, (jint)target);
+}
+
+static void android_chiaki_regist_cb(ChiakiRegistEvent *event, void *user)
+{
+	AndroidChiakiRegist *regist = user;
+
+	bool attached = false;
+	JNIEnv *env = attach_thread_jni_ex(&attached);
+	if(!env)
+		return;
+
+	jobject java_event = NULL;
+	switch(event->type)
+	{
+		case CHIAKI_REGIST_EVENT_TYPE_FINISHED_CANCELED:
+			java_event = regist->java_regist_event_canceled;
+			break;
+		case CHIAKI_REGIST_EVENT_TYPE_FINISHED_FAILED:
+			java_event = regist->java_regist_event_failed;
+			break;
+		case CHIAKI_REGIST_EVENT_TYPE_FINISHED_SUCCESS:
+		{
+			ChiakiRegisteredHost *host = event->registered_host;
+			jobject java_host = E->NewObject(env, regist->java_regist_host_class, regist->java_regist_host_ctor,
+					create_jni_target(env, regist->java_target_class, host->target),
+					jnistr_from_ascii(env, host->ap_ssid),
+					jnistr_from_ascii(env, host->ap_bssid),
+					jnistr_from_ascii(env, host->ap_key),
+					jnistr_from_ascii(env, host->ap_name),
+					jnibytearray_create(env, host->server_mac, sizeof(host->server_mac)),
+					jnistr_from_ascii(env, host->server_nickname),
+					jnibytearray_create(env, (const uint8_t *)host->rp_regist_key, sizeof(host->rp_regist_key)),
+					(jint)host->rp_key_type,
+					jnibytearray_create(env, host->rp_key, sizeof(host->rp_key)));
+			java_event = E->NewObject(env, regist->java_regist_event_success_class, regist->java_regist_event_success_ctor, java_host);
+			break;
+		}
+	}
+
+	if(java_event)
+		E->CallVoidMethod(env, regist->java_regist, regist->java_regist_event_meth, java_event);
+
+	if(attached)
+		(*global_vm)->DetachCurrentThread(global_vm);
+}
+
+static void android_chiaki_regist_fini_partial(JNIEnv *env, AndroidChiakiRegist *regist)
+{
+	android_chiaki_jni_log_fini(&regist->log, env);
+	E->DeleteGlobalRef(env, regist->java_regist);
+	E->DeleteGlobalRef(env, regist->java_target_class);
+	E->DeleteGlobalRef(env, regist->java_regist_event_canceled);
+	E->DeleteGlobalRef(env, regist->java_regist_event_failed);
+	E->DeleteGlobalRef(env, regist->java_regist_event_success_class);
+	E->DeleteGlobalRef(env, regist->java_regist_host_class);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(registStart)(JNIEnv *env, jobject obj, jobject result, jobject regist_info_obj, jobject log_obj, jobject java_regist)
+{
+	jclass result_class = E->GetObjectClass(env, result);
+	ChiakiErrorCode err = CHIAKI_ERR_SUCCESS;
+	AndroidChiakiRegist *regist = CHIAKI_NEW(AndroidChiakiRegist);
+	if(!regist)
+	{
+		err = CHIAKI_ERR_MEMORY;
+		goto beach;
+	}
+
+	android_chiaki_jni_log_init(&regist->log, env, log_obj);
+
+	regist->java_regist = E->NewGlobalRef(env, java_regist);
+	regist->java_regist_event_meth = E->GetMethodID(env, E->GetObjectClass(env, regist->java_regist), "event", "(L"BASE_PACKAGE"/RegistEvent;)V");
+
+	regist->java_target_class = E->NewGlobalRef(env, E->FindClass(env, BASE_PACKAGE"/Target"));
+
+	regist->java_regist_event_canceled = E->NewGlobalRef(env, get_kotlin_global_object(env, BASE_PACKAGE"/RegistEventCanceled"));
+	regist->java_regist_event_failed = E->NewGlobalRef(env, get_kotlin_global_object(env, BASE_PACKAGE"/RegistEventFailed"));
+	regist->java_regist_event_success_class = E->NewGlobalRef(env, E->FindClass(env, BASE_PACKAGE"/RegistEventSuccess"));
+	regist->java_regist_event_success_ctor = E->GetMethodID(env, regist->java_regist_event_success_class, "<init>", "(L"BASE_PACKAGE"/RegistHost;)V");
+
+	regist->java_regist_host_class = E->NewGlobalRef(env, E->FindClass(env, BASE_PACKAGE"/RegistHost"));
+	regist->java_regist_host_ctor = E->GetMethodID(env, regist->java_regist_host_class, "<init>", "("
+			  "L"BASE_PACKAGE"/Target;"
+			  "Ljava/lang/String;"
+			  "Ljava/lang/String;"
+			  "Ljava/lang/String;"
+			  "Ljava/lang/String;"
+			  "[B"
+			  "Ljava/lang/String;"
+			  "[B"
+			  "I"
+			  "[B"
+			  ")V");
+
+	jclass regist_info_class = E->GetObjectClass(env, regist_info_obj);
+
+	jobject target_obj = E->GetObjectField(env, regist_info_obj, E->GetFieldID(env, regist_info_class, "target", "L"BASE_PACKAGE"/Target;"));
+	jclass target_class = E->GetObjectClass(env, target_obj);
+	jint target_value = E->GetIntField(env, target_obj, E->GetFieldID(env, target_class, "value", "I"));
+
+	jstring host_string = E->GetObjectField(env, regist_info_obj, E->GetFieldID(env, regist_info_class, "host", "Ljava/lang/String;"));
+	jboolean broadcast = E->GetBooleanField(env, regist_info_obj, E->GetFieldID(env, regist_info_class, "broadcast", "Z"));
+	jstring psn_online_id_string = E->GetObjectField(env, regist_info_obj, E->GetFieldID(env, regist_info_class, "psnOnlineId", "Ljava/lang/String;"));
+	jbyteArray psn_account_id_array = E->GetObjectField(env, regist_info_obj, E->GetFieldID(env, regist_info_class, "psnAccountId", "[B"));
+	jint pin = E->GetIntField(env, regist_info_obj, E->GetFieldID(env, regist_info_class, "pin", "I"));
+
+	ChiakiRegistInfo regist_info = { 0 };
+	regist_info.target = (ChiakiTarget)target_value;
+	regist_info.host = E->GetStringUTFChars(env, host_string, NULL);
+	regist_info.broadcast = broadcast;
+	if(psn_online_id_string)
+		regist_info.psn_online_id = E->GetStringUTFChars(env, psn_online_id_string, NULL);
+	if(psn_account_id_array && E->GetArrayLength(env, psn_account_id_array) == sizeof(regist_info.psn_account_id))
+		E->GetByteArrayRegion(env, psn_account_id_array, 0, sizeof(regist_info.psn_account_id), (jbyte *)regist_info.psn_account_id);
+	regist_info.pin = (uint32_t)pin;
+
+	err = chiaki_regist_start(&regist->regist, &regist->log.log, &regist_info, android_chiaki_regist_cb, regist);
+
+	E->ReleaseStringUTFChars(env, host_string, regist_info.host);
+	if(regist_info.psn_online_id)
+		E->ReleaseStringUTFChars(env, psn_online_id_string, regist_info.psn_online_id);
+
+	if(err != CHIAKI_ERR_SUCCESS)
+	{
+		android_chiaki_regist_fini_partial(env, regist);
+		free(regist);
+		regist = NULL;
+	}
+
+beach:
+	E->SetIntField(env, result, E->GetFieldID(env, result_class, "errorCode", "I"), (jint)err);
+	E->SetLongField(env, result, E->GetFieldID(env, result_class, "ptr", "J"), (jlong)regist);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(registStop)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiRegist *regist = (AndroidChiakiRegist *)ptr;
+	if(regist)
+		chiaki_regist_stop(&regist->regist);
+}
+
+JNIEXPORT void JNICALL JNI_FCN(registFree)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiRegist *regist = (AndroidChiakiRegist *)ptr;
+	if(!regist)
+		return;
+	chiaki_regist_fini(&regist->regist);
+	android_chiaki_regist_fini_partial(env, regist);
+	free(regist);
+}
+
+JNIEXPORT jint JNICALL LINK_JNI_FCN(nativeStart)(JNIEnv *env, jclass cls, jstring data_dir_j, jstring device_name_j)
+{
+#ifdef ORBIT_LINK_AVAILABLE
+	const char *data_dir = data_dir_j ? E->GetStringUTFChars(env, data_dir_j, NULL) : NULL;
+	const char *device_name = device_name_j ? E->GetStringUTFChars(env, device_name_j, NULL) : NULL;
+	int r = orbit_link_android_start(data_dir, device_name);
+	if(data_dir)
+		E->ReleaseStringUTFChars(env, data_dir_j, data_dir);
+	if(device_name)
+		E->ReleaseStringUTFChars(env, device_name_j, device_name);
+	return (jint)r;
+#else
+	return -1;
+#endif
+}
+
+JNIEXPORT void JNICALL LINK_JNI_FCN(nativeStop)(JNIEnv *env, jclass cls)
+{
+#ifdef ORBIT_LINK_AVAILABLE
+	orbit_link_android_stop();
+#endif
+}
+
+JNIEXPORT jboolean JNICALL LINK_JNI_FCN(nativeIsRunning)(JNIEnv *env, jclass cls)
+{
+#ifdef ORBIT_LINK_AVAILABLE
+	return orbit_link_android_is_running() != 0 ? JNI_TRUE : JNI_FALSE;
+#else
+	return JNI_FALSE;
+#endif
+}
+
+JNIEXPORT jstring JNICALL LINK_JNI_FCN(nativeCall)(JNIEnv *env, jclass cls, jstring action_j, jstring fields_json_j)
+{
+#ifdef ORBIT_LINK_AVAILABLE
+	const char *action = action_j ? E->GetStringUTFChars(env, action_j, NULL) : NULL;
+	const char *fields = fields_json_j ? E->GetStringUTFChars(env, fields_json_j, NULL) : NULL;
+	char *res = orbit_link_android_call(action, fields);
+	if(action)
+		E->ReleaseStringUTFChars(env, action_j, action);
+	if(fields)
+		E->ReleaseStringUTFChars(env, fields_json_j, fields);
+	jstring out = res ? E->NewStringUTF(env, res) : E->NewStringUTF(env, "{}");
+	orbit_link_android_free_str(res);
+	return out;
+#else
+	return E->NewStringUTF(env, "{\"ok\":false,\"error\":\"Orbit Link not compiled\"}");
+#endif
+}
+
+JNIEXPORT jstring JNICALL LINK_JNI_FCN(nativeLastError)(JNIEnv *env, jclass cls)
+{
+#ifdef ORBIT_LINK_AVAILABLE
+	char *res = orbit_link_android_last_error();
+	jstring out = res ? E->NewStringUTF(env, res) : E->NewStringUTF(env, "");
+	orbit_link_android_free_str(res);
+	return out;
+#else
+	return E->NewStringUTF(env, "Orbit Link not compiled");
+#endif
+}

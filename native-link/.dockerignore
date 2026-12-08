@@ -1,0 +1,7 @@
+target
+build
+dist
+.cache
+.git
+tests
+docs

@@ -1,0 +1,2 @@
+-keep class dev.orbitplay.android.lib.** { *; }
+-keep class dev.orbitplay.android.link.** { *; }

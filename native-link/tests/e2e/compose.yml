@@ -1,0 +1,83 @@
+# End-to-end test. Two simulated homes, each behind its own NAT router, and
+# two servers on the "internet":
+#
+#   public  - like the Orbit Link public server: anyone may create a network,
+#             no relay
+#   own     - a self-hosted server: codes from its dashboard, relay on
+#
+# home1: ps5 (the real engine as a PS5, with test services) and mac2
+# home2: mac (the computer side; its port forwards are what tests use)
+# control: test driver, attached to every network to reach the setup pages
+# and the Mac's forwarded ports. Run ./run.sh.
+name: orbit-link-e2e
+x-node: &node
+  build: { context: ../.., dockerfile: docker/Dockerfile, target: node }
+  cap_add: [NET_ADMIN]
+  volumes: [./:/tests:ro]
+  entrypoint: ["sh", "/tests/node.sh"]
+x-server: &server
+  build: { context: ../.., dockerfile: docker/Dockerfile, target: server }
+x-router: &router
+  build: { context: ., dockerfile: router.Dockerfile }
+  cap_add: [NET_ADMIN]
+  sysctls: { net.ipv4.ip_forward: 1 }
+  volumes: [./:/tests:ro]
+services:
+  public:
+    <<: *server
+    environment:
+      ORBIT_LINK_PUBLIC_HOST: 11.77.0.10
+      ORBIT_LINK_ADMIN_PASSWORD: e2e-admin-password
+      ORBIT_LINK_OPEN_NETWORKS: "on"
+      ORBIT_LINK_RELAY: "off"
+    networks: { internet: { ipv4_address: 11.77.0.10 } }
+  own:
+    <<: *server
+    environment:
+      ORBIT_LINK_PUBLIC_HOST: 11.77.0.11
+      ORBIT_LINK_ADMIN_PASSWORD: e2e-admin-password
+    networks: { internet: { ipv4_address: 11.77.0.11 } }
+  router1:
+    <<: *router
+    networks:
+      internet: { ipv4_address: 11.77.0.21 }
+      home1: { ipv4_address: 172.31.1.2 }
+  router2:
+    <<: *router
+    networks:
+      internet: { ipv4_address: 11.77.0.22 }
+      home2: { ipv4_address: 172.31.2.2 }
+  ps5:
+    <<: *node
+    environment: { GATEWAY: 172.31.1.2, SERVICES: "1" }
+    command: ["--kind", "ps5", "--name", "PS5"]
+    networks: { home1: { ipv4_address: 172.31.1.10 } }
+  mac2:
+    <<: *node
+    environment: { GATEWAY: 172.31.1.2 }
+    command: ["--name", "Living room Mac"]
+    networks: { home1: { ipv4_address: 172.31.1.11 } }
+  mac:
+    <<: *node
+    environment: { GATEWAY: 172.31.2.2 }
+    command: ["--name", "Mac"]
+    networks: { home2: { ipv4_address: 172.31.2.10 } }
+  control:
+    build: { context: ., dockerfile: control.Dockerfile }
+    volumes: [./:/tests:ro]
+    networks:
+      internet: { ipv4_address: 11.77.0.5 }
+      home1: { ipv4_address: 172.31.1.5 }
+      home2: { ipv4_address: 172.31.2.5 }
+# Nodes route through their home router (node.sh), never Docker's gateway,
+# and Docker's own masquerading is off: the routers do all the NAT, as at home.
+# The home networks are not "internal": Docker drops bridged packets for other
+# subnets on internal networks, which would cut the nodes off their router.
+# The "internet" uses an ordinary (not private or reserved) range, because UPnP
+# routers refuse to map ports on reserved addresses. It only exists inside
+# Docker while the test runs.
+x-bridge: &bridge { com.docker.network.bridge.enable_ip_masquerade: "false" }
+networks:
+  internet: { driver_opts: *bridge, ipam: { config: [{ subnet: 11.77.0.0/24 }] } }
+  home1: { driver_opts: *bridge, ipam: { config: [{ subnet: 172.31.1.0/24 }] } }
+  home2: { driver_opts: *bridge, ipam: { config: [{ subnet: 172.31.2.0/24 }] } }

@@ -1,0 +1,3 @@
+{$ORBIT_LINK_DOMAIN} {
+	reverse_proxy orbit-link:8080
+}
