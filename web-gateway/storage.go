@@ -17,15 +17,17 @@ type SavedConsole struct {
 	PS5          bool   `json:"ps5"`
 	RegistKey    string `json:"regist_key"`
 	Morning      string `json:"morning"`
+	LinkKey      string `json:"link_key,omitempty"`
 	UpdatedAtUtc string `json:"updated_at"`
 }
 
 type PublicConsole struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Host   string `json:"host"`
-	Target string `json:"target"`
-	PS5    bool   `json:"ps5"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Host    string `json:"host"`
+	Target  string `json:"target"`
+	PS5     bool   `json:"ps5"`
+	HasLink bool   `json:"has_link"`
 }
 
 type HostStore struct {
@@ -72,11 +74,12 @@ func (s *HostStore) ListPublic() []PublicConsole {
 	out := make([]PublicConsole, 0, len(s.consoles))
 	for _, c := range s.consoles {
 		out = append(out, PublicConsole{
-			ID:     c.ID,
-			Name:   c.Name,
-			Host:   c.Host,
-			Target: c.Target,
-			PS5:    c.PS5,
+			ID:      c.ID,
+			Name:    c.Name,
+			Host:    c.Host,
+			Target:  c.Target,
+			PS5:     c.PS5,
+			HasLink: c.LinkKey != "",
 		})
 	}
 	return out
@@ -157,9 +160,14 @@ func (s *HostStore) ImportOrbitPlayState(explicitPath string) (int, error) {
 		return 0, err
 	}
 	var parsed struct {
-		Host          string `json:"host"`
-		ConsoleName   string `json:"console_name"`
-		Registration  *struct {
+		Host        string `json:"host"`
+		ConsoleName string `json:"console_name"`
+		Link        *struct {
+			Host  string `json:"host"`
+			Key   string `json:"key"`
+			Token string `json:"token"`
+		} `json:"link"`
+		Registration *struct {
 			Host      string `json:"host"`
 			Target    string `json:"target"`
 			RegistKey string `json:"regist_key"`
@@ -233,6 +241,10 @@ func (s *HostStore) ImportOrbitPlayState(explicitPath string) (int, error) {
 		if parsed.Registration.PS5 != nil {
 			ps5 = *parsed.Registration.PS5
 		}
+		linkKey := ""
+		if parsed.Link != nil && (parsed.Link.Host == "" || parsed.Link.Host == host) {
+			linkKey = parsed.Link.Key
+		}
 		if host != "" && s.Upsert(SavedConsole{
 			ID:        host,
 			Name:      name,
@@ -241,6 +253,7 @@ func (s *HostStore) ImportOrbitPlayState(explicitPath string) (int, error) {
 			PS5:       ps5,
 			RegistKey: parsed.Registration.RegistKey,
 			Morning:   parsed.Registration.Morning,
+			LinkKey:   linkKey,
 		}) == nil {
 			count++
 		}

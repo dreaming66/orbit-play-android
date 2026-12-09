@@ -102,7 +102,7 @@ func TestBinaryControllerPacketSafe(t *testing.T) {
 func TestWebRTCPeerConnectionOfferAnswer(t *testing.T) {
 	dir := t.TempDir()
 	store := NewHostStore(dir)
-	sess := NewGatewaySession(nil, store, GatewayConfig{})
+	sess := NewGatewaySession(nil, store, nil, GatewayConfig{})
 	defer sess.Close()
 
 	if err := sess.setupPeerConnection(nil); err != nil {

@@ -253,6 +253,7 @@ async function startStream() {
       type: 'offer',
       sdp: offer.sdp,
       host_id: hostId,
+      route: $('route-select') ? $('route-select').value : 'auto',
       width: w,
       height: h,
       fps,
@@ -288,7 +289,10 @@ async function startStream() {
 }
 
 function handleEvent(msg) {
-  if (msg.type === 'connected') {
+  if (msg.type === 'progress') {
+    $('hud').textContent = msg.msg || 'Connecting…';
+    $('conn-state').textContent = msg.msg || '连接中…';
+  } else if (msg.type === 'connected') {
     $('conn-state').textContent = '串流中';
     $('conn-state').classList.add('ok');
   } else if (msg.type === 'pin_required') {

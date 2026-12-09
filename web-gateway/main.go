@@ -35,6 +35,8 @@ func main() {
 
 	bridgeInitOnce()
 	store := NewHostStore(*dataDir)
+	linkMgr := NewLinkManager(*dataDir)
+	defer linkMgr.Stop()
 	if *importState != "" || *autoImport {
 		if n, err := store.ImportOrbitPlayState(*importState); err == nil && n > 0 {
 			log.Printf("Imported %d console pairing(s) from Orbit Play local state", n)
@@ -169,12 +171,46 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	})
 
+	mux.HandleFunc("/api/link/status", func(w http.ResponseWriter, r *http.Request) {
+		if !linkMgr.Available() {
+			writeJSON(w, http.StatusOK, map[string]any{"available": false})
+			return
+		}
+		st, err := linkMgr.Status()
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"available": true, "error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"available": true, "status": st})
+	})
+
+	mux.HandleFunc("/api/link/join", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		var req struct {
+			Server string `json:"server"`
+			Code   string `json:"code"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid json"})
+			return
+		}
+		st, err := linkMgr.Join(strings.TrimSpace(req.Server), strings.TrimSpace(req.Code))
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": st})
+	})
+
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
 		ws, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
 		}
-		sess := NewGatewaySession(ws, store, gwCfg)
+		sess := NewGatewaySession(ws, store, linkMgr, gwCfg)
 		sess.HandleLoop()
 	})
 

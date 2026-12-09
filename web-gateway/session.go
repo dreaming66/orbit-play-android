@@ -30,6 +30,7 @@ type GatewaySession struct {
 	bridge      *BridgeSession
 	cfg         GatewayConfig
 	store       *HostStore
+	linkMgr     *LinkManager
 
 	lastVideoAt   int64
 	audioDuration time.Duration
@@ -38,10 +39,11 @@ type GatewaySession struct {
 	closed        atomic.Bool
 }
 
-func NewGatewaySession(ws *websocket.Conn, store *HostStore, cfg GatewayConfig) *GatewaySession {
+func NewGatewaySession(ws *websocket.Conn, store *HostStore, linkMgr *LinkManager, cfg GatewayConfig) *GatewaySession {
 	return &GatewaySession{
 		ws:            ws,
 		store:         store,
+		linkMgr:       linkMgr,
 		cfg:           cfg,
 		audioDuration: 10 * time.Millisecond,
 	}
@@ -304,6 +306,7 @@ func (s *GatewaySession) HandleLoop() {
 			SDP       string                   `json:"sdp"`
 			Candidate *webrtc.ICECandidateInit `json:"candidate"`
 			HostID    string                   `json:"host_id"`
+			Route     string                   `json:"route"`
 			Width     int                      `json:"width"`
 			Height    int                      `json:"height"`
 			FPS       int                      `json:"fps"`
@@ -316,9 +319,11 @@ func (s *GatewaySession) HandleLoop() {
 		}
 		switch env.Type {
 		case "offer":
-			if err := s.handleOffer(env.SDP, env.HostID, env.Width, env.Height, env.FPS, env.Bitrate, env.Codec); err != nil {
-				s.sendWS(map[string]any{"type": "error", "msg": err.Error()})
-			}
+			go func() {
+				if err := s.handleOffer(env.SDP, env.HostID, env.Route, env.Width, env.Height, env.FPS, env.Bitrate, env.Codec); err != nil {
+					s.sendWS(map[string]any{"type": "error", "msg": err.Error()})
+				}
+			}()
 		case "candidate":
 			if s.pc != nil && env.Candidate != nil {
 				_ = s.pc.AddICECandidate(*env.Candidate)
@@ -337,7 +342,7 @@ func (s *GatewaySession) HandleLoop() {
 	}
 }
 
-func (s *GatewaySession) handleOffer(sdp, hostID string, width, height, fps, bitrate int, codecStr string) error {
+func (s *GatewaySession) handleOffer(sdp, hostID, route string, width, height, fps, bitrate int, codecStr string) error {
 	s.stopBridge()
 	if s.pc != nil {
 		_ = s.pc.Close()
@@ -347,6 +352,28 @@ func (s *GatewaySession) handleOffer(sdp, hostID string, width, height, fps, bit
 	console, ok := s.store.Get(hostID)
 	if !ok {
 		return errMsg("console not found; pair or import a PS5 first")
+	}
+
+	connectHost := console.Host
+	useAway := route == "away"
+	if route == "" || route == "auto" {
+		if console.Host == "127.0.0.1" {
+			useAway = console.LinkKey != ""
+		} else if !ProbePS5LAN(console.Host, 900*time.Millisecond) && s.linkMgr != nil && s.linkMgr.Available() {
+			useAway = true
+		}
+	}
+	if useAway {
+		if s.linkMgr == nil || !s.linkMgr.Available() {
+			return errMsg("PS5 not reachable on LAN and orbit-link-node binary is missing")
+		}
+		s.sendWS(map[string]any{"type": "progress", "msg": "内网直连超时，正在通过 Orbit Link 中继建立隧道…"})
+		if err := s.linkMgr.ConnectRemotePlay(console.LinkKey, func(msg string) {
+			s.sendWS(map[string]any{"type": "progress", "msg": msg})
+		}); err != nil {
+			return err
+		}
+		connectHost = "127.0.0.1"
 	}
 
 	var iceServers []webrtc.ICEServer
@@ -386,7 +413,7 @@ func (s *GatewaySession) handleOffer(sdp, hostID string, width, height, fps, bit
 		bitrate = 12000
 	}
 
-	bridge, err := StartBridgeSession(s, console.Host, console.RegistKey, console.Morning, width, height, fps, bitrate, codec)
+	bridge, err := StartBridgeSession(s, connectHost, console.RegistKey, console.Morning, width, height, fps, bitrate, codec)
 	if err != nil {
 		return err
 	}

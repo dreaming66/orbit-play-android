@@ -37,6 +37,13 @@
           <label>选择主机
             <select id="host-select"></select>
           </label>
+          <label>连接路线
+            <select id="route-select">
+              <option value="auto" selected>自动（内网直连 / Orbit Link 中继）</option>
+              <option value="away">强制 Orbit Link 远程中继</option>
+              <option value="lan">仅内网直连</option>
+            </select>
+          </label>
           <label>分辨率
             <select id="res-select">
               <option value="1920x1080">1080p Full HD</option>
