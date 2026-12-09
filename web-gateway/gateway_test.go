@@ -27,13 +27,13 @@ func TestHostStoreImportAndCRUD(t *testing.T) {
 		"registration": {
 			"host": "192.168.1.50",
 			"target": "PS5_1",
-			"regist_key": "AQIDBAUGBwgJCgsMDQ4PEA==",
-			"morning": "ERITFBUWFxgZGhscHR4fIA==",
+			"regist_key": "01020304",
+			"morning": "00112233445566778899aabbccddeeff",
 			"nickname": "LivingRoom-PS5",
 			"ps5": true
 		}
 	}`
-	stateFile := filepath.Join(dir, "orbit_state.json")
+	stateFile := filepath.Join(dir, "console.json")
 	if err := os.WriteFile(stateFile, []byte(sampleState), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -43,6 +43,12 @@ func TestHostStoreImportAndCRUD(t *testing.T) {
 	}
 	if n != 1 {
 		t.Fatalf("expected 1 imported console, got %d", n)
+	}
+	if regRaw, err := decodeRegistKey("01020304"); err != nil || string(regRaw) != "01020304" {
+		t.Fatalf("decodeRegistKey mismatch: %q %v", regRaw, err)
+	}
+	if mRaw, err := decodeMorning("00112233445566778899aabbccddeeff"); err != nil || len(mRaw) != 16 {
+		t.Fatalf("decodeMorning hex mismatch: %d %v", len(mRaw), err)
 	}
 	list := store.ListPublic()
 	if len(list) != 1 || list[0].Host != "192.168.1.50" || list[0].Name != "LivingRoom-PS5" {

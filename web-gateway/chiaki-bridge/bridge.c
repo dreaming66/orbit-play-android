@@ -158,16 +158,12 @@ static void pair_cb(ChiakiRegistEvent *ev, void *user) {
     pthread_mutex_lock(&ctx->mu);
     if (ev->type == CHIAKI_REGIST_EVENT_TYPE_FINISHED_SUCCESS && ev->registered_host) {
         ctx->res.ok = 1;
-        size_t out_len = sizeof(ctx->res.regist_key_b64);
-        chiaki_base64_encode((const uint8_t *)ev->registered_host->rp_regist_key,
-                             sizeof(ev->registered_host->rp_regist_key),
-                             ctx->res.regist_key_b64,
-                             out_len);
-        out_len = sizeof(ctx->res.morning_b64);
-        chiaki_base64_encode(ev->registered_host->rp_key,
-                             sizeof(ev->registered_host->rp_key),
-                             ctx->res.morning_b64,
-                             out_len);
+        snprintf(ctx->res.regist_key, sizeof(ctx->res.regist_key), "%.*s",
+                 (int)sizeof(ev->registered_host->rp_regist_key),
+                 ev->registered_host->rp_regist_key);
+        for (size_t i = 0; i < sizeof(ev->registered_host->rp_key); i++) {
+            snprintf(ctx->res.morning_hex + i * 2, 3, "%02x", ev->registered_host->rp_key[i]);
+        }
         snprintf(ctx->res.nickname, sizeof(ctx->res.nickname), "%s", ev->registered_host->server_nickname);
     } else if (ev->type == CHIAKI_REGIST_EVENT_TYPE_FINISHED_CANCELED) {
         snprintf(ctx->res.error, sizeof(ctx->res.error), "Pairing canceled");

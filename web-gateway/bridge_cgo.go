@@ -12,8 +12,10 @@ import "C"
 import (
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"math"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -50,10 +52,39 @@ func bridgeInitOnce() {
 	C.orbit_bridge_init_once()
 }
 
-func bridgeWakeup(host, registKeyB64 string, ps5 bool) error {
-	raw, err := base64.StdEncoding.DecodeString(registKeyB64)
+func decodeRegistKey(val string) ([]byte, error) {
+	trimmed := strings.TrimSpace(val)
+	if trimmed == "" {
+		return nil, errors.New("empty regist_key")
+	}
+	if len(trimmed) <= 16 {
+		return []byte(trimmed), nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(trimmed)
 	if err != nil || len(raw) == 0 {
-		return errors.New("invalid regist_key base64")
+		return nil, errors.New("invalid regist_key")
+	}
+	return raw, nil
+}
+
+func decodeMorning(val string) ([]byte, error) {
+	trimmed := strings.TrimSpace(val)
+	if len(trimmed) == 32 {
+		if raw, err := hex.DecodeString(trimmed); err == nil && len(raw) == 16 {
+			return raw, nil
+		}
+	}
+	raw, err := base64.StdEncoding.DecodeString(trimmed)
+	if err != nil || len(raw) == 0 {
+		return nil, errors.New("invalid morning key")
+	}
+	return raw, nil
+}
+
+func bridgeWakeup(host, registKey string, ps5 bool) error {
+	raw, err := decodeRegistKey(registKey)
+	if err != nil {
+		return err
 	}
 	cHost := C.CString(host)
 	defer C.free(unsafe.Pointer(cHost))
@@ -68,7 +99,7 @@ func bridgeWakeup(host, registKeyB64 string, ps5 bool) error {
 	return nil
 }
 
-func bridgePair(host, accountIDB64 string, pin uint32, ps5 bool) (registKeyB64, morningB64, nickname string, err error) {
+func bridgePair(host, accountIDB64 string, pin uint32, ps5 bool) (registKey, morningHex, nickname string, err error) {
 	accRaw, err := base64.StdEncoding.DecodeString(accountIDB64)
 	if err != nil || len(accRaw) != 8 {
 		return "", "", "", errors.New("psn_account_id must be 8-byte base64")
@@ -89,17 +120,17 @@ func bridgePair(host, accountIDB64 string, pin uint32, ps5 bool) (registKeyB64, 
 	if res.ok == 0 {
 		return "", "", "", errors.New(C.GoString(&res.error[0]))
 	}
-	return C.GoString(&res.regist_key_b64[0]), C.GoString(&res.morning_b64[0]), C.GoString(&res.nickname[0]), nil
+	return C.GoString(&res.regist_key[0]), C.GoString(&res.morning_hex[0]), C.GoString(&res.nickname[0]), nil
 }
 
-func bridgeStartSession(handle uint64, host, registKeyB64, morningB64 string, width, height, fps, bitrateKbps, codec int) (*C.orbit_bridge_session_t, error) {
-	regRaw, err := base64.StdEncoding.DecodeString(registKeyB64)
-	if err != nil || len(regRaw) == 0 {
-		return nil, errors.New("invalid regist_key base64")
+func bridgeStartSession(handle uint64, host, registKey, morning string, width, height, fps, bitrateKbps, codec int) (*C.orbit_bridge_session_t, error) {
+	regRaw, err := decodeRegistKey(registKey)
+	if err != nil {
+		return nil, err
 	}
-	mornRaw, err := base64.StdEncoding.DecodeString(morningB64)
-	if err != nil || len(mornRaw) == 0 {
-		return nil, errors.New("invalid morning base64")
+	mornRaw, err := decodeMorning(morning)
+	if err != nil {
+		return nil, err
 	}
 	cHost := C.CString(host)
 	defer C.free(unsafe.Pointer(cHost))

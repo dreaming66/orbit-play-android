@@ -135,20 +135,26 @@ func (s *HostStore) ImportOrbitPlayState(explicitPath string) (int, error) {
 		}
 		switch runtime.GOOS {
 		case "darwin":
-			statePath = filepath.Join(home, "Library", "Application Support", "Orbit Play", "state.json")
+			statePath = filepath.Join(home, "Library", "Application Support", "Orbit Play", "console.json")
 		default:
-			statePath = filepath.Join(home, ".config", "orbit-play", "state.json")
+			statePath = filepath.Join(home, ".config", "orbit-play", "console.json")
 		}
 	}
-	raw, err := os.ReadFile(statePath)
-	if err != nil {
-		// Fallback to settings.json if older file name exists
-		alt := filepath.Join(filepath.Dir(statePath), "settings.json")
-		if rawAlt, errAlt := os.ReadFile(alt); errAlt == nil {
-			raw = rawAlt
-		} else {
-			return 0, err
+	var raw []byte
+	var err error
+	candidates := []string{statePath}
+	if explicitPath == "" {
+		dir := filepath.Dir(statePath)
+		candidates = append(candidates, filepath.Join(dir, "state.json"), filepath.Join(dir, "settings.json"))
+	}
+	for _, cand := range candidates {
+		raw, err = os.ReadFile(cand)
+		if err == nil {
+			break
 		}
+	}
+	if err != nil {
+		return 0, err
 	}
 	var parsed struct {
 		Host          string `json:"host"`

@@ -13,8 +13,8 @@ typedef struct orbit_bridge_session orbit_bridge_session_t;
 
 typedef struct orbit_bridge_pair_result {
     int ok;
-    char regist_key_b64[64];
-    char morning_b64[64];
+    char regist_key[32];
+    char morning_hex[64];
     char nickname[64];
     char error[256];
 } orbit_bridge_pair_result_t;
