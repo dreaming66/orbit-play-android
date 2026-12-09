@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Orbit Play
+Comment=Local PS5 Remote Play
+Exec=OrbitPlay
+Icon=orbit-play
+Categories=Game;
+Terminal=false

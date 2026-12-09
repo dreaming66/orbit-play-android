@@ -1,0 +1,77 @@
+Orbit Play {version}
+Mac · macOS 15 or later
+PS5 13.60 (tested) · Relapse · Payload Manager v0.5.2
+
+INSTALL ON YOUR MAC
+
+1. Quit any running copy of Orbit Play.
+2. Drag Orbit Play.app to the Applications shortcut. Choose Replace if asked.
+   Your saved connections and playback settings are kept separately from the app.
+3. Open Orbit Play from Applications, then eject this disk image.
+
+FIRST-LAUNCH APPROVAL
+
+This beta is locally signed and is not Apple-notarized. If macOS says it cannot
+verify the developer or check Orbit Play for malicious software, and you trust
+the source of this download:
+
+1. Dismiss the warning after attempting to open Orbit Play.
+2. Open System Settings → Privacy & Security.
+3. Find the Orbit Play warning, choose Open Anyway, then confirm Open.
+
+macOS remembers this approval. Managed Macs may restrict it.
+Apple's instructions: https://support.apple.com/102445
+
+CONNECT YOUR PS5
+
+1. Load your jailbreak and stay logged into the PS5 profile you want to use.
+   Open Payload Manager, or enable an ELF loader.
+2. In Orbit Play, choose Console setup, enter the PS5's local IP address and
+   choose Start helper on PS5. Orbit Play sends the helper included with this
+   {version} release and starts it. If an older Orbit Play helper is still
+   running, stop it in Payload Manager or restart the PS5 first.
+3. Enter the six-digit code shown on the PS5 to trust this computer.
+4. Pair locally, then start playing. The PS5 remembers this computer, so the
+   trust code is entered once. Pairings are kept per PS5 profile.
+
+To run the helper yourself instead, save it from Get PS5 helper in the app or
+use the standalone ELF from this release.
+
+Python, Homebrew and a separate Chiaki app are not needed.
+
+PLAY AWAY FROM HOME
+
+At home, choose Console setup → Play away from home → Turn on. Away from home,
+open Orbit Play and choose Start playing. Not at home? On the PS5, open the Orbit
+Play icon and choose Play away from home → Get a code; then in Orbit Play choose
+Console setup → Not at home? Set up from anywhere. Keep the PS5 on (not in Rest
+Mode), online and running the helper.
+
+CONTROLS
+
+Focus the video window. Arrows navigate; Enter confirms; Esc/Backspace goes back.
+WASD controls the left stick; IJKL controls the right stick. Press F1 or choose
+Controls in the player for the complete guide. To change keys or aim with the
+mouse, choose Controls in the main menu.
+
+The microphone starts muted in every stream; press M to talk. macOS asks for
+microphone permission the first time. For DualSense haptics over USB, set the
+controller's audio device to 4 channels in Audio MIDI Setup (Applications →
+Utilities); otherwise haptics play as rumble.
+
+BETA TEST SCOPE
+
+Pairing, long sessions with keyboard and DualSense controls, reconnects, two
+users, resolution, frame-rate and bitrate settings and account setup with
+recovery have been tested on a PS5 running firmware 13.60. So has play away
+from home, including set up from anywhere and a PS5 on a phone hotspot.
+
+Other firmware can try Orbit Play, but it is untested. After account setup on
+other firmware, restart the PS5 and run the helper again before pairing.
+
+Account setup is experimental. If it proposes creating a local ID, review the
+save-compatibility warning before confirming. Account-settings backups do not
+contain games or saves.
+
+For a problem report, use Console setup → Profile & connection options →
+Export diagnostics. Review the export before sharing it.

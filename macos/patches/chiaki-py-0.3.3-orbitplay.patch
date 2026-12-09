@@ -1,0 +1,798 @@
+diff --git a/chiaki_py/lib/chiaki_py/__init__.pyi b/chiaki_py/lib/chiaki_py/__init__.pyi
+index c5564f8..dc74e05 100644
+--- a/chiaki_py/lib/chiaki_py/__init__.pyi
++++ b/chiaki_py/lib/chiaki_py/__init__.pyi
+@@ -174,6 +174,12 @@ class StringEventSourceSubscription:
+ class StringEventSource:
+     def subscribe(self, on_next: OnNext, on_error: Optional[OnError] = None, on_completed: Optional[OnCompleted] = None) -> StringEventSourceSubscription: ...
+ 
++class IntListEventSourceSubscription:
++    def unsubscribe(self) -> None: ...
++
++class IntListEventSource:
++    def subscribe(self, on_next: OnNext, on_error: Optional[OnError] = None, on_completed: Optional[OnCompleted] = None) -> IntListEventSourceSubscription: ...
++
+ class RegisteredHostEventSourceSubscription:
+     def unsubscribe(self) -> None: ...
+ 
+@@ -732,6 +738,8 @@ class ChiakiPySessionConnectInfo:
+      `chiaki_py.Session` builds one of these from a `HostRegistration` when it is created.
+     """
+ 
++    enable_keyboard: bool
++    """ Ask the console to hand its text entry to this connection: on_keyboard_opened() then fires instead of the console showing its own keyboard."""
+     @overload
+     def __init__(self) -> None:
+         pass
+@@ -811,6 +819,40 @@ class ChiakiPySession:
+     def get_muted(self) -> bool:
+         """ Whether the microphone is muted."""
+         pass
++    def set_microphone_muted(self, mute: bool) -> bool:
++        """ Unmute (open the system's default input the first time) or mute the microphone. Returns whether
++         it is sending audio afterwards: false if muted or no input device could be opened.
++        """
++        pass
++    def connect_haptics(self) -> bool:
++        """ Play the console's haptics on a DualSense connected by USB, through its four-channel audio
++         device. Returns whether one was found; otherwise haptics arrive as on_rumble() events.
++        """
++        pass
++    def disconnect_haptics(self) -> None:
++        """ Stop playing haptics on the DualSense's audio device."""
++        pass
++    def haptics_connected(self) -> bool:
++        """ Whether connect_haptics() found a DualSense."""
++        pass
++    def start_touch(self, x: int, y: int) -> int:
++        """ Put a finger on the touchpad at x [0, 1919], y [0, 1079]; returns its id, or -1 if two are down."""
++        pass
++    def set_touch(self, id: int, x: int, y: int) -> None:
++        """ Move a finger started with start_touch()."""
++        pass
++    def stop_touch(self, id: int) -> None:
++        """ Lift a finger started with start_touch()."""
++        pass
++    def keyboard_set_text(self, text: str) -> bool:
++        """ Replace the text being entered on the console. Returns whether it was sent."""
++        pass
++    def keyboard_accept(self) -> bool:
++        """ Finish text entry with the current text, as Done on the console."""
++        pass
++    def keyboard_reject(self) -> bool:
++        """ Cancel text entry, as Cancel on the console."""
++        pass
+     def set_audio_volume(self, volume: int) -> None:
+         """ Stored only: playback does not apply it yet."""
+         pass
+@@ -871,6 +913,26 @@ class ChiakiPySession:
+     def on_cant_display_changed(self) -> BoolEventSource:
+         """ Fires when get_cant_display() changes."""
+         pass
++    def on_rumble(self) -> IntListEventSource:
++        """ Fires with [left, right, source]: rumble strength 0-65535, source 0 from the console (until it
++         changes), 1 made from its haptics (refreshed about every 30 ms while active).
++        """
++        pass
++    def on_trigger_effects(self) -> IntListEventSource:
++        """ Fires with [left type, 10 left bytes, right type, 10 right bytes] DualSense trigger effects."""
++        pass
++    def on_keyboard_opened(self) -> StringEventSource:
++        """ Fires with the current text when the console asks for text entry."""
++        pass
++    def on_keyboard_text_changed(self) -> StringEventSource:
++        """ Fires with the console's text after it changes it."""
++        pass
++    def on_keyboard_closed(self) -> BoolEventSource:
++        """ Fires when the console ends text entry itself."""
++        pass
++    def on_dualsense_intensity(self) -> IntListEventSource:
++        """ Fires with [intensity byte] for DualSense effects when the console's vibration or trigger setting changes."""
++        pass
+ 
+     def press_cross(self) -> None:
+         """ Press the cross button."""
+diff --git a/chiaki_py/session.py b/chiaki_py/session.py
+index f5c52f9..221b429 100644
+--- a/chiaki_py/session.py
++++ b/chiaki_py/session.py
+@@ -41,6 +41,7 @@ class Session:
+         registration: HostRegistration,
+         frame_handler_cls: type[FrameHandler] = CpuFrameHandler,
+         settings: Settings | None = None,
++        keyboard: bool = False,
+     ):
+         settings = settings if settings is not None else Settings()
+         
+@@ -63,6 +64,7 @@ class Session:
+             zoom=registration.zoom,
+             stretch=registration.stretch,
+         )
++        connect_info.enable_keyboard = keyboard
+ 
+         self.__cp_session = ChiakiPySession(connect_info)
+         self.__frame_handler: FrameHandler = frame_handler_cls(self.__cp_session)
+diff --git a/pybind/bindings/pydef_event_source.cpp b/pybind/bindings/pydef_event_source.cpp
+index c791576..c7d64b3 100644
+--- a/pybind/bindings/pydef_event_source.cpp
++++ b/pybind/bindings/pydef_event_source.cpp
+@@ -34,6 +34,7 @@ void py_init_event_source(py::module_ &m)
+     bind_event_source<bool>(m, "BoolEventSource", "BoolEventSourceSubscription");
+     bind_event_source<double>(m, "DoubleEventSource", "DoubleEventSourceSubscription");
+     bind_event_source<std::string>(m, "StringEventSource", "StringEventSourceSubscription");
++    bind_event_source<std::vector<int>>(m, "IntListEventSource", "IntListEventSourceSubscription");
+     bind_event_source<const ChiakiRegisteredHost &>(m, "RegisteredHostEventSource", "RegisteredHostEventSourceSubscription");
+     bind_event_source<ChiakiRegistEvent *>(m, "RegistEventSource", "RegistEventSourceSubscription",
+         py::return_value_policy::reference,
+diff --git a/pybind/bindings/pydef_session.cpp b/pybind/bindings/pydef_session.cpp
+index d43d22d..7d4ab8f 100644
+--- a/pybind/bindings/pydef_session.cpp
++++ b/pybind/bindings/pydef_session.cpp
+@@ -18,6 +18,8 @@ void py_init_session(py::module_ &m)
+         .def(py::init<>())
+         .def(py::init<Settings *, ChiakiTarget, std::string, std::string, std::string &, py::bytes, std::string, std::string, bool, bool, bool, bool>(),
+             py::arg("settings"), py::arg("target"), py::arg("host"), py::arg("nickname"), py::arg("regist_key"), py::arg("morning"), py::arg("initial_login_pin"), py::arg("duid"), py::arg("auto_regist"), py::arg("fullscreen"), py::arg("zoom"), py::arg("stretch"))
++        .def_readwrite("enable_keyboard", &ChiakiPySessionConnectInfo::enable_keyboard,
++            "Ask the console to hand its text entry to this connection: on_keyboard_opened() then fires instead of the console showing its own keyboard.")
+         ;
+ 
+ 
+@@ -58,6 +60,36 @@ void py_init_session(py::module_ &m)
+             &ChiakiPySession::GetAveragePacketLoss, "The average packet loss, 0 to 1.")
+         .def("get_muted",
+             &ChiakiPySession::GetMuted, "Whether the microphone is muted.")
++        .def("set_microphone_muted",
++            &ChiakiPySession::SetMicrophoneMuted,
++            py::arg("mute"),
++            "Unmute (open the system's default input the first time) or mute the microphone. Returns whether it is sending audio afterwards: false if muted or no input device could be opened.")
++        .def("connect_haptics",
++            &ChiakiPySession::ConnectHaptics, "Play the console's haptics on a DualSense connected by USB, through its four-channel audio device. Returns whether one was found; otherwise haptics arrive as on_rumble() events.")
++        .def("disconnect_haptics",
++            &ChiakiPySession::DisconnectHaptics, "Stop playing haptics on the DualSense's audio device.")
++        .def("haptics_connected",
++            &ChiakiPySession::HapticsConnected, "Whether connect_haptics() found a DualSense.")
++        .def("start_touch",
++            &ChiakiPySession::StartTouch,
++            py::arg("x"), py::arg("y"),
++            "Put a finger on the touchpad at x [0, 1919], y [0, 1079]; returns its id, or -1 if two are down.")
++        .def("set_touch",
++            &ChiakiPySession::SetTouch,
++            py::arg("id"), py::arg("x"), py::arg("y"),
++            "Move a finger started with start_touch().")
++        .def("stop_touch",
++            &ChiakiPySession::StopTouch,
++            py::arg("id"),
++            "Lift a finger started with start_touch().")
++        .def("keyboard_set_text",
++            &ChiakiPySession::KeyboardSetText,
++            py::arg("text"),
++            "Replace the text being entered on the console. Returns whether it was sent.")
++        .def("keyboard_accept",
++            &ChiakiPySession::KeyboardAccept, "Finish text entry with the current text, as Done on the console.")
++        .def("keyboard_reject",
++            &ChiakiPySession::KeyboardReject, "Cancel text entry, as Cancel on the console.")
+         .def("set_audio_volume",
+             &ChiakiPySession::SetAudioVolume,
+             py::arg("volume"),
+@@ -124,6 +156,30 @@ void py_init_session(py::module_ &m)
+             &ChiakiPySession::OnCantDisplayChanged,
+             "Fires when get_cant_display() changes.",
+             py::return_value_policy::reference)
++        .def("on_rumble",
++            &ChiakiPySession::OnRumble,
++            "Fires with [left, right, source]: rumble strength 0-65535, source 0 from the console (until it changes), 1 made from its haptics (refreshed about every 30 ms while active).",
++            py::return_value_policy::reference)
++        .def("on_trigger_effects",
++            &ChiakiPySession::OnTriggerEffects,
++            "Fires with [left type, 10 left bytes, right type, 10 right bytes] DualSense trigger effects.",
++            py::return_value_policy::reference)
++        .def("on_keyboard_opened",
++            &ChiakiPySession::OnKeyboardOpened,
++            "Fires with the current text when the console asks for text entry.",
++            py::return_value_policy::reference)
++        .def("on_keyboard_text_changed",
++            &ChiakiPySession::OnKeyboardTextChanged,
++            "Fires with the console's text after it changes it.",
++            py::return_value_policy::reference)
++        .def("on_keyboard_closed",
++            &ChiakiPySession::OnKeyboardClosed,
++            "Fires when the console ends text entry itself.",
++            py::return_value_policy::reference)
++        .def("on_dualsense_intensity",
++            &ChiakiPySession::OnDualSenseIntensity,
++            "Fires with [intensity byte] for DualSense effects when the console's vibration or trigger setting changes.",
++            py::return_value_policy::reference)
+         .def("press_cross",
+             &ChiakiPySession::pressCross, "Press the cross button.")
+         .def("release_cross",
+diff --git a/pybind/include/chiakipysession.h b/pybind/include/chiakipysession.h
+index 8aa6e1d..53eddd2 100644
+--- a/pybind/include/chiakipysession.h
++++ b/pybind/include/chiakipysession.h
+@@ -75,7 +75,7 @@ struct ChiakiPySessionConnectInfo
+ 	bool fullscreen;
+ 	bool zoom;
+ 	bool stretch;
+-	bool enable_keyboard;
++	bool enable_keyboard = false;
+ 	bool enable_dualsense;
+ 	bool auto_regist;
+ 	float haptic_override;
+@@ -184,6 +184,30 @@ class ChiakiPySession
+         ChiakiHolepunchSession holepunch_session;
+ 		uint8_t *haptics_resampler_buf;
+ 		std::map<int, int> key_map;
++
++		// Orbit Play: controller feedback and the microphone.
++		std::mutex haptics_mutex;
++		uint32_t haptics_output = 0; // SDL_AudioDeviceID of a DualSense's USB audio, 0 = rumble instead
++		int16_t haptics_last[2] = {0, 0}; // last haptics sample per side, to interpolate across frames
++		uint32_t haptics_rumble_sum = 0;
++		int haptics_rumble_packets = 0;
++		bool haptics_rumble_on = false;
++		int ps5_rumble_intensity = 0x00; // -1 when vibration is off on the console
++		int ps5_trigger_intensity = 0x00; // -1 when trigger effects are off on the console
++		float rumble_multiplier = 1.0f;
++		std::mutex mic_mutex;
++		uint32_t audio_in = 0; // SDL_AudioDeviceID of the microphone, 0 = closed
++		std::thread mic_thread;
++		std::atomic<bool> mic_running{false};
++		void PushHapticsFrame(uint8_t *buf, size_t buf_size);
++		void MicLoop();
++		void EmitDualSenseIntensity();
++		EventSource<std::vector<int>> Rumble;
++		EventSource<std::vector<int>> TriggerEffects;
++		EventSource<std::vector<int>> DualSenseIntensity;
++		EventSource<std::string> KeyboardOpened;
++		EventSource<std::string> KeyboardTextChanged;
++		EventSource<bool> KeyboardClosed;
+         ElapsedTimer connect_timer;
+ 
+ 		void CantDisplayMessage(bool cant_display);
+@@ -237,6 +261,23 @@ class ChiakiPySession
+ 		double GetMeasuredBitrate()	{ return measured_bitrate; } // The measured bitrate in Mbit/s.
+ 		double GetAveragePacketLoss()	{ return average_packet_loss; } // The average packet loss, 0 to 1.
+ 		bool GetMuted()	{ return muted; } // Whether the microphone is muted.
++		// Unmute (open the system's default input the first time) or mute the microphone. Returns whether
++		// it is sending audio afterwards: false if muted or no input device could be opened.
++		bool SetMicrophoneMuted(bool mute);
++		// Play the console's haptics on a DualSense connected by USB, through its four-channel audio
++		// device. Returns whether one was found; otherwise haptics arrive as on_rumble() events.
++		bool ConnectHaptics();
++		void DisconnectHaptics(); // Stop playing haptics on the DualSense's audio device.
++		bool HapticsConnected() { return haptics_output != 0; } // Whether connect_haptics() found a DualSense.
++		// Put a finger on the touchpad at x [0, 1919], y [0, 1079]; returns its id, or -1 if two are down.
++		int StartTouch(uint16_t x, uint16_t y);
++		void SetTouch(uint8_t id, uint16_t x, uint16_t y); // Move a finger started with start_touch().
++		void StopTouch(uint8_t id); // Lift a finger started with start_touch().
++		// The console's text entry, when the connection asked for it with enable_keyboard: replace the
++		// text being entered, then accept it (as Done on the console) or reject it (as Cancel).
++		bool KeyboardSetText(const std::string &text);
++		bool KeyboardAccept();
++		bool KeyboardReject();
+ 		void SetAudioVolume(int volume) { audio_volume = volume; } // Stored only: playback does not apply it yet.
+ 		bool GetCantDisplay()	{ return cant_display; } // Whether the console refused to stream what is on screen (e.g. HDCP-protected video).
+ 		ChiakiErrorCode ConnectPsnConnection(std::string duid, bool ps5);
+@@ -271,6 +312,12 @@ class ChiakiPySession
+         const EventSource<double> &OnMeasuredBitrateChanged() { return MeasuredBitrateChanged; } // Fires when get_measured_bitrate() changes.
+         const EventSource<double> &OnAveragePacketLossChanged() { return AveragePacketLossChanged; } // Fires when get_average_packet_loss() changes.
+         const EventSource<bool> &OnCantDisplayChanged() { return CantDisplayChanged; } // Fires when get_cant_display() changes.
++        const EventSource<std::vector<int>> &OnRumble() { return Rumble; } // Fires with [left, right, source]: rumble strength 0-65535, source 0 from the console (until it changes), 1 made from its haptics (refreshed about every 30 ms while active).
++        const EventSource<std::vector<int>> &OnTriggerEffects() { return TriggerEffects; } // Fires with [left type, 10 left bytes, right type, 10 right bytes] DualSense trigger effects.
++        const EventSource<std::string> &OnKeyboardOpened() { return KeyboardOpened; } // Fires with the current text when the console asks for text entry.
++        const EventSource<std::string> &OnKeyboardTextChanged() { return KeyboardTextChanged; } // Fires with the console's text after it changes it.
++        const EventSource<bool> &OnKeyboardClosed() { return KeyboardClosed; } // Fires when the console ends text entry itself.
++        const EventSource<std::vector<int>> &OnDualSenseIntensity() { return DualSenseIntensity; } // Fires with [intensity byte] for DualSense effects when the console's vibration or trigger setting changes.
+ 
+         void pressCross() { controller_state.buttons |= CHIAKI_CONTROLLER_BUTTON_CROSS; SendFeedbackState(); } // Press the cross button.
+         void releaseCross() { controller_state.buttons &= ~CHIAKI_CONTROLLER_BUTTON_CROSS; SendFeedbackState(); } // Release the cross button.
+diff --git a/pybind/include/event_source.h b/pybind/include/event_source.h
+index 252cd65..17a8439 100644
+--- a/pybind/include/event_source.h
++++ b/pybind/include/event_source.h
+@@ -3,6 +3,7 @@
+ 
+ #include <functional>
+ #include <exception>
++#include <list>
+ #include <vector>
+ #include <algorithm>
+ #include <string>
+@@ -72,55 +73,43 @@ public:
+         this->on_subscribe = on_subscribe;
+     }
+ 
++    // Callbacks run after the lock is released: Python can hand the GIL to another thread
++    // mid-callback, and that thread may (un)subscribe here. A callback's exception is reported
++    // as unraisable instead of unwinding through chiaki's C threads.
+     void next(const T &value) const
+     {
+         py::gil_scoped_acquire gil;
+-        std::lock_guard<std::mutex> lock(subscribers_mutex);
+-        for (auto &sub : subscribers)
+-        {
+-            if (sub.active && sub.on_next)
+-                sub.on_next(py::cast(value));
+-        }
++        for (auto &sub : snapshot())
++            run([&] { if (sub.on_next) sub.on_next(py::cast(value)); });
+     }
+ 
+     void next() const
+     {
+         py::gil_scoped_acquire gil;
+-        std::lock_guard<std::mutex> lock(subscribers_mutex);
+-        for (auto &sub : subscribers)
+-        {
+-            if (sub.active && sub.on_next)
+-                sub.on_next(py::none());
+-        }
++        for (auto &sub : snapshot())
++            run([&] { if (sub.on_next) sub.on_next(py::none()); });
+     }
+ 
+     void error(const int code, const std::string &message) const
+     {
+         py::gil_scoped_acquire gil;
+-        std::lock_guard<std::mutex> lock(subscribers_mutex);
+-
+-        for (auto &sub : subscribers)
+-        {
+-            if (sub.active && sub.on_error)
+-            {
+-                sub.on_error(code, message);
+-            }
+-        }
++        for (auto &sub : snapshot())
++            run([&] { if (sub.on_error) sub.on_error(code, message); });
+     }
+ 
+     void completed()
+     {
+         has_completed = true;
+         py::gil_scoped_acquire gil;
+-        std::lock_guard<std::mutex> lock(subscribers_mutex);
+-        for (auto &sub : subscribers)
++        std::vector<Subscription> active = snapshot();
+         {
+-            if (sub.active && sub.on_completed)
+-            {
+-                sub.on_completed();
+-            }
++            // Python may still hold its subscriptions: deactivate them rather than free them.
++            std::lock_guard<std::mutex> lock(subscribers_mutex);
++            for (auto &sub : subscribers)
++                sub.active = false;
+         }
+-        subscribers.clear();
++        for (auto &sub : active)
++            run([&] { if (sub.on_completed) sub.on_completed(); });
+     }
+ 
+     Subscription &subscribe(
+@@ -148,19 +137,38 @@ public:
+ 
+ private:
+     mutable std::mutex subscribers_mutex;
+-    std::vector<Subscription> subscribers;
++    // A list: Python holds references to its entries, which must survive later subscriptions.
++    std::list<Subscription> subscribers;
+     bool has_started = false;
+     bool has_completed = false;
+ 
+-    void cleanup_subscribers()
++    // Copies of the active subscriptions; the GIL must be held, as copying them copies Python objects.
++    std::vector<Subscription> snapshot() const
+     {
+-        py::gil_scoped_acquire gil;
+         std::lock_guard<std::mutex> lock(subscribers_mutex);
+-        subscribers.erase(
+-            std::remove_if(subscribers.begin(), subscribers.end(),
+-                           [](const Subscription &sub)
+-                           { return !sub.active; }),
+-            subscribers.end());
++        std::vector<Subscription> active;
++        for (auto &sub : subscribers)
++            if (sub.active)
++                active.push_back(sub);
++        return active;
++    }
++
++    template <typename F>
++    static void run(F &&callback)
++    {
++        try
++        {
++            callback();
++        }
++        catch (py::error_already_set &error)
++        {
++            error.discard_as_unraisable("chiaki_py event callback");
++        }
++    }
++
++    void cleanup_subscribers()
++    {
++        // Entries stay allocated (inactive): Python may still hold a reference to them.
+     }
+ };
+ 
+diff --git a/pybind/src/chiakipysession.cpp b/pybind/src/chiakipysession.cpp
+index 76ec105..93f60d3 100644
+--- a/pybind/src/chiakipysession.cpp
++++ b/pybind/src/chiakipysession.cpp
+@@ -26,6 +26,11 @@ extern "C"
+ #include <libavutil/hwcontext.h>
+ }
+ 
++#ifndef SDL_MAIN_HANDLED
++#define SDL_MAIN_HANDLED
++#endif
++#include <SDL.h>
++
+ #ifdef _WIN32
+ #define WIN32_LEAN_AND_MEAN
+ #include <winsock2.h>
+@@ -184,6 +189,7 @@ ChiakiPySession::ChiakiPySession(const ChiakiPySessionConnectInfo &connect_info)
+     muted = true;
+     mic_connected = false;
+     allow_unmute = false;
++    input_block = 0;
+     dpad_regular = true;
+     dpad_regular_touch_switched = false;
+     rumble_haptics_intensity = RumbleHapticsIntensity::Off;
+@@ -264,7 +270,7 @@ ChiakiPySession::ChiakiPySession(const ChiakiPySessionConnectInfo &connect_info)
+     chiaki_connect_info.host = connect_info.host.c_str();
+     chiaki_connect_info.video_profile = connect_info.video_profile;
+     chiaki_connect_info.video_profile_auto_downgrade = true;
+-    chiaki_connect_info.enable_keyboard = false;
++    chiaki_connect_info.enable_keyboard = connect_info.enable_keyboard;
+     chiaki_connect_info.enable_dualsense = connect_info.enable_dualsense;
+     chiaki_connect_info.packet_loss_max = connect_info.packet_loss_max;
+     chiaki_connect_info.auto_regist = connect_info.auto_regist;
+@@ -297,13 +303,13 @@ ChiakiPySession::ChiakiPySession(const ChiakiPySessionConnectInfo &connect_info)
+         PS_TOUCHPAD_MAX_Y = PS4_TOUCHPAD_MAX_Y;
+     }
+ 
+-    // chiaki_controller_state_set_idle(&keyboard_state);
+-    // chiaki_controller_state_set_idle(&touch_state);
+-    // chiaki_controller_state_set_idle(&controller_state);
++    chiaki_controller_state_set_idle(&keyboard_state);
++    chiaki_controller_state_set_idle(&touch_state);
++    chiaki_controller_state_set_idle(&controller_state);
+     touch_tracker = std::map<int, uint8_t>();
+     mouse_touch_id = -1;
+     dpad_touch_id = -1;
+-    // chiaki_controller_state_set_idle(&dpad_touch_state);
++    chiaki_controller_state_set_idle(&dpad_touch_state);
+     dpad_touch_value = std::tuple<uint16_t, uint16_t>(0, 0);
+     dpad_touch_increment = connect_info.dpad_touch_increment;
+     /*dpad_touch_timer = new QTimer(this);
+@@ -392,6 +398,18 @@ ChiakiPySession::~ChiakiPySession()
+     // The timer's thread reads packet_loss_history and the session below; it used to be a leaked
+     // `new Timer()` that was never stopped, so it kept running (and writing) after this object was gone.
+     packet_loss_timer.stop();
++    if (mic_running)
++    {
++        mic_running = false;
++        mic_thread.join();
++    }
++    if (audio_in)
++    {
++        SDL_CloseAudioDevice(audio_in);
++        audio_in = 0;
++        SDL_QuitSubSystem(SDL_INIT_AUDIO);
++    }
++    DisconnectHaptics();
+     /*if (audio_out)
+         SDL_CloseAudioDevice(audio_out);
+     if (audio_in)
+@@ -473,6 +491,231 @@ void ChiakiPySession::SetLoginPIN(const std::string &pin)
+     chiaki_session_set_login_pin(&session, (const uint8_t *)data.data(), data.size());
+ }
+ 
++void ChiakiPySession::EmitDualSenseIntensity()
++{
++    uint8_t trigger = ps5_trigger_intensity < 0 ? 0xF0 : ps5_trigger_intensity;
++    uint8_t rumble = ps5_rumble_intensity < 0 ? 0x0F : ps5_rumble_intensity;
++    DualSenseIntensity.next(std::vector<int>{trigger | rumble});
++}
++
++bool ChiakiPySession::ConnectHaptics()
++{
++    GilReleaseIfHeld release;
++    std::lock_guard<std::mutex> lock(haptics_mutex);
++    if (haptics_output)
++        return true;
++    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
++        return false;
++    SDL_AudioSpec want;
++    SDL_zero(want);
++    want.freq = 48000;
++    want.format = AUDIO_S16SYS;
++    want.channels = 4;
++    want.samples = 480;
++    for (int i = 0; i < SDL_GetNumAudioDevices(0); i++)
++    {
++        const char *name = SDL_GetAudioDeviceName(i, 0);
++        if (!name || (!strstr(name, "DualSense") && !strstr(name, "Wireless Controller")))
++            continue;
++        // Haptics are its third and fourth channels. A device set up as stereo would mix them
++        // into the controller's speaker, so it is left alone and haptics turn into rumble.
++        SDL_AudioSpec native;
++        if (SDL_GetAudioDeviceSpec(i, 0, &native) == 0 && native.channels < 4)
++        {
++            CHIAKI_LOGW(GetChiakiLog(), "DualSense audio device has %u channels, haptics need 4; using rumble", native.channels);
++            continue;
++        }
++        SDL_AudioSpec have;
++        haptics_output = SDL_OpenAudioDevice(name, 0, &want, &have, 0);
++        if (!haptics_output)
++            continue;
++        haptics_last[0] = haptics_last[1] = 0;
++        SDL_PauseAudioDevice(haptics_output, 0);
++        CHIAKI_LOGI(GetChiakiLog(), "Playing haptics on the DualSense audio device");
++        return true;
++    }
++    SDL_QuitSubSystem(SDL_INIT_AUDIO);
++    return false;
++}
++
++void ChiakiPySession::DisconnectHaptics()
++{
++    GilReleaseIfHeld release;
++    std::lock_guard<std::mutex> lock(haptics_mutex);
++    if (!haptics_output)
++        return;
++    SDL_CloseAudioDevice(haptics_output);
++    haptics_output = 0;
++    SDL_QuitSubSystem(SDL_INIT_AUDIO);
++}
++
++void ChiakiPySession::PushHapticsFrame(uint8_t *buf, size_t buf_size)
++{
++    // Stereo 16-bit samples at 3 kHz.
++    const size_t frames = buf_size / (2 * sizeof(int16_t));
++    if (!frames || buf_size % (2 * sizeof(int16_t)))
++        return;
++    std::unique_lock<std::mutex> lock(haptics_mutex);
++    if (ps5_rumble_intensity < 0)
++        return;
++    std::vector<int16_t> samples(frames * 2);
++    memcpy(samples.data(), buf, frames * 2 * sizeof(int16_t));
++    if (haptics_output)
++    {
++        // Upsample 16x to 48 kHz, interpolating linearly, into channels 3 and 4 of four.
++        std::vector<int16_t> out(frames * 16 * 4, 0);
++        for (size_t i = 0; i < frames; i++)
++        {
++            for (int side = 0; side < 2; side++)
++            {
++                int from = haptics_last[side], to = samples[i * 2 + side];
++                for (int step = 0; step < 16; step++)
++                    out[(i * 16 + step) * 4 + 2 + side] = static_cast<int16_t>(from + (to - from) * (step + 1) / 16);
++                haptics_last[side] = static_cast<int16_t>(to);
++            }
++        }
++        // Keep latency bounded if the device plays slower than haptics arrive: past 100 ms, start over.
++        if (SDL_GetQueuedAudioSize(haptics_output) > 48000 / 10 * 4 * sizeof(int16_t))
++            SDL_ClearQueuedAudio(haptics_output);
++        SDL_QueueAudio(haptics_output, out.data(), static_cast<uint32_t>(out.size() * sizeof(int16_t)));
++        return;
++    }
++    if (rumble_haptics_intensity == RumbleHapticsIntensity::Off)
++        return;
++    // Without the audio device, turn the haptics into rumble the way chiaki-ng does.
++    uint32_t sum[2] = {0, 0};
++    for (size_t i = 0; i < frames; i++)
++        for (int side = 0; side < 2; side++)
++            sum[side] += static_cast<uint32_t>(std::abs(static_cast<int>(samples[i * 2 + side]))) * 2;
++    // Parenthesised: Windows headers define min and max as macros.
++    uint32_t strength = static_cast<uint32_t>((std::max)(sum[0], sum[1]) / frames);
++    if (strength <= HAPTIC_RUMBLE_MIN_STRENGTH)
++        strength = 0;
++    switch (rumble_haptics_intensity)
++    {
++    case RumbleHapticsIntensity::VeryWeak: strength /= 5; break;
++    case RumbleHapticsIntensity::Weak: strength /= 2; break;
++    case RumbleHapticsIntensity::Strong: strength *= 2; break;
++    case RumbleHapticsIntensity::VeryStrong: strength *= 5; break;
++    default: break;
++    }
++    strength = (std::min<uint32_t>)(strength, UINT16_MAX);
++    // Some controllers ignore rumble below 9 bits.
++    if (strength > 0 && strength < (1 << 9))
++        strength = 1 << 9;
++    haptics_rumble_sum += strength;
++    if (++haptics_rumble_packets < RUMBLE_HAPTICS_PACKETS_PER_RUMBLE)
++        return;
++    int average = static_cast<int>(haptics_rumble_sum / RUMBLE_HAPTICS_PACKETS_PER_RUMBLE);
++    haptics_rumble_sum = 0;
++    haptics_rumble_packets = 0;
++    bool send = average > 0 || haptics_rumble_on;
++    haptics_rumble_on = average > 0;
++    lock.unlock(); // the subscribers run Python
++    if (send)
++        Rumble.next(std::vector<int>{average, average, 1});
++}
++
++bool ChiakiPySession::SetMicrophoneMuted(bool mute)
++{
++    GilReleaseIfHeld release;
++    std::lock_guard<std::mutex> lock(mic_mutex);
++    if (!mute && !audio_in)
++    {
++        if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
++            return false;
++        SDL_AudioSpec want, have;
++        SDL_zero(want);
++        want.freq = opus_encoder.audio_header.rate;
++        want.format = AUDIO_S16SYS;
++        want.channels = opus_encoder.audio_header.channels;
++        want.samples = MICROPHONE_SAMPLES;
++        audio_in = SDL_OpenAudioDevice(audio_in_device_name.empty() ? nullptr : audio_in_device_name.c_str(), 1, &want, &have, 0);
++        if (!audio_in)
++        {
++            CHIAKI_LOGE(GetChiakiLog(), "Could not open the microphone: %s", SDL_GetError());
++            SDL_QuitSubSystem(SDL_INIT_AUDIO);
++            return false;
++        }
++        if (!mic_connected)
++        {
++            chiaki_session_connect_microphone(&session);
++            mic_connected = true;
++        }
++        mic_running = true;
++        mic_thread = std::thread([this]() { MicLoop(); });
++    }
++    if (!audio_in)
++        return false;
++    if (mute != muted)
++    {
++        // chiaki's toggle takes the state it leaves: true unmutes.
++        chiaki_session_toggle_microphone(&session, muted);
++        muted = mute;
++        if (!mute)
++            SDL_ClearQueuedAudio(audio_in);
++        SDL_PauseAudioDevice(audio_in, mute);
++    }
++    return !muted;
++}
++
++void ChiakiPySession::MicLoop()
++{
++    // Opus frames of MICROPHONE_SAMPLES, encoded and sent off SDL's audio thread.
++    const size_t frame_bytes = static_cast<size_t>(opus_encoder.audio_header.frame_size) * opus_encoder.audio_header.channels * sizeof(int16_t);
++    std::vector<int16_t> frame(frame_bytes / sizeof(int16_t));
++    size_t filled = 0;
++    while (mic_running)
++    {
++        filled += SDL_DequeueAudio(audio_in, reinterpret_cast<uint8_t *>(frame.data()) + filled, static_cast<uint32_t>(frame_bytes - filled));
++        if (filled < frame_bytes)
++        {
++            std::this_thread::sleep_for(std::chrono::milliseconds(4));
++            continue;
++        }
++        filled = 0;
++        if (!muted)
++            chiaki_opus_encoder_frame(frame.data(), &opus_encoder);
++    }
++}
++
++int ChiakiPySession::StartTouch(uint16_t x, uint16_t y)
++{
++    int id = chiaki_controller_state_start_touch(&controller_state, (std::min<uint16_t>)(x, PS_TOUCHPAD_MAX_X), (std::min<uint16_t>)(y, PS_TOUCHPAD_MAX_Y));
++    SendFeedbackState();
++    return id;
++}
++
++void ChiakiPySession::SetTouch(uint8_t id, uint16_t x, uint16_t y)
++{
++    chiaki_controller_state_set_touch_pos(&controller_state, id, (std::min<uint16_t>)(x, PS_TOUCHPAD_MAX_X), (std::min<uint16_t>)(y, PS_TOUCHPAD_MAX_Y));
++    SendFeedbackState();
++}
++
++void ChiakiPySession::StopTouch(uint8_t id)
++{
++    chiaki_controller_state_stop_touch(&controller_state, id);
++    SendFeedbackState();
++}
++
++bool ChiakiPySession::KeyboardSetText(const std::string &text)
++{
++    GilReleaseIfHeld release;
++    return chiaki_session_keyboard_set_text(&session, text.c_str()) == CHIAKI_ERR_SUCCESS;
++}
++
++bool ChiakiPySession::KeyboardAccept()
++{
++    GilReleaseIfHeld release;
++    return chiaki_session_keyboard_accept(&session) == CHIAKI_ERR_SUCCESS;
++}
++
++bool ChiakiPySession::KeyboardReject()
++{
++    GilReleaseIfHeld release;
++    return chiaki_session_keyboard_reject(&session) == CHIAKI_ERR_SUCCESS;
++}
++
+ void ChiakiPySession::GoHome()
+ {
+     GilReleaseIfHeld release;
+@@ -510,7 +753,11 @@ void ChiakiPySession::Event(ChiakiEvent *event)
+         break;
+     case CHIAKI_EVENT_RUMBLE:
+     {
+-        
++        if (ps5_rumble_intensity < 0)
++            break;
++        // The console's 0-255 rumble, on the 16-bit scale of the rumble made from haptics.
++        Rumble.next(std::vector<int>{static_cast<int>(event->rumble.left * rumble_multiplier * 257),
++                                     static_cast<int>(event->rumble.right * rumble_multiplier * 257), 0});
+         break;
+     }
+     case CHIAKI_EVENT_LED_COLOR:
+@@ -525,19 +772,51 @@ void ChiakiPySession::Event(ChiakiEvent *event)
+     }
+     case CHIAKI_EVENT_HAPTIC_INTENSITY:
+     {
+-        
++        // As chiaki-ng: the console's vibration setting scales rumble and DualSense effects.
++        switch (event->intensity)
++        {
++        case Off: ps5_rumble_intensity = -1; rumble_multiplier = 0; break;
++        case Strong: ps5_rumble_intensity = 0x00; rumble_multiplier = 1.0f; break;
++        case Weak: ps5_rumble_intensity = 0x03; rumble_multiplier = 0.33f; break;
++        case Medium: ps5_rumble_intensity = 0x02; rumble_multiplier = 0.5f; break;
++        }
++        EmitDualSenseIntensity();
+         break;
+     }
+     case CHIAKI_EVENT_TRIGGER_INTENSITY:
+     {
+-        
++        switch (event->intensity)
++        {
++        case Off: ps5_trigger_intensity = -1; break;
++        case Strong: ps5_trigger_intensity = 0x00; break;
++        case Weak: ps5_trigger_intensity = 0x90; break;
++        case Medium: ps5_trigger_intensity = 0x60; break;
++        }
++        EmitDualSenseIntensity();
+         break;
+     }
+     case CHIAKI_EVENT_TRIGGER_EFFECTS:
+     {
+-        
++        if (ps5_trigger_intensity < 0)
++            break;
++        std::vector<int> effects;
++        effects.reserve(22);
++        effects.push_back(event->trigger_effects.type_left);
++        effects.insert(effects.end(), event->trigger_effects.left, event->trigger_effects.left + 10);
++        effects.push_back(event->trigger_effects.type_right);
++        effects.insert(effects.end(), event->trigger_effects.right, event->trigger_effects.right + 10);
++        TriggerEffects.next(effects);
+         break;
+     }
++    case CHIAKI_EVENT_KEYBOARD_OPEN:
++        KeyboardOpened.next(std::string(event->keyboard.text_str ? event->keyboard.text_str : ""));
++        break;
++    case CHIAKI_EVENT_KEYBOARD_TEXT_CHANGE:
++        KeyboardTextChanged.next(std::string(event->keyboard.text_str ? event->keyboard.text_str : ""));
++        break;
++    case CHIAKI_EVENT_KEYBOARD_REMOTE_CLOSE:
++        KeyboardClosed.next(true);
++        break;
+     default:
+         break;
+     }
+@@ -658,7 +937,7 @@ public:
+         // QMetaObject::invokeMethod(session, "InitMic", Qt::ConnectionType::QueuedConnection, Q_ARG(unsigned int, channels), Q_ARG(unsigned int, rate));
+     }
+ 
+-    static void PushHapticsFrame(ChiakiPySession *session, uint8_t *buf, size_t buf_size) { /*session->PushHapticsFrame(buf, buf_size);*/ }
++    static void PushHapticsFrame(ChiakiPySession *session, uint8_t *buf, size_t buf_size) { session->PushHapticsFrame(buf, buf_size); }
+     static void CantDisplayMessage(ChiakiPySession *session, bool cant_display) { session->CantDisplayMessage(cant_display); }
+     static void Event(ChiakiPySession *session, ChiakiEvent *event) { session->Event(event); }
+     static void TriggerAudioFrameAvailable(ChiakiPySession *session, int16_t *buf, size_t samples_count) { session->TriggerAudioFrameAvailable(buf, samples_count); }

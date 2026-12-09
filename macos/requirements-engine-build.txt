@@ -1,0 +1,10 @@
+setuptools==84.0.0
+build==1.6.1
+protobuf==7.36.2
+grpcio-tools==1.84.0
+# Bundles each platform's native libraries into the engine wheel.
+delocate==0.13.0; sys_platform == "darwin"
+auditwheel==6.4.0; sys_platform == "linux"
+delvewheel==1.11.0; sys_platform == "win32"
+# Upstream builds libplacebo with Meson on Windows.
+meson==1.9.1; sys_platform == "win32"

@@ -28,7 +28,7 @@ smoltcp = { version = "0.14", default-features = false, features = [
     "auto-icmp-echo-reply",
     "fragmentation-buffer-size-16384",
     "reassembly-buffer-size-16384",
-    "reassembly-buffer-count-4",
+    "reassembly-buffer-count-32",
     "assembler-max-segment-count-16",
 ] }
 

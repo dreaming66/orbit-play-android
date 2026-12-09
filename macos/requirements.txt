@@ -1,0 +1,12 @@
+# Runtime dependencies of the patched chiaki-py engine. tools/setup-engine.py
+# builds that engine from pinned source and installs it without dependencies,
+# which leaves out the CUDA extras upstream declares for Windows and Linux.
+dualsense-py==0.4.0
+miniaudio==1.71
+numpy==2.5.3
+pycryptodomex==3.23.0
+pydantic==2.13.5
+PyOpenGL==3.1.10
+PyQt6==6.11.0
+PyQt6-WebEngine==6.11.0
+requests==2.34.2

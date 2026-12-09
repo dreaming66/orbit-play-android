@@ -1,0 +1,15 @@
+{
+  "version": "v3.4.16",
+  "url": "https://github.com/Aermoss/PySDL3-Build/releases/download/v3.4.16/Windows-AMD64-v3.4.16.zip",
+  "target": "v0.9.12b1",
+  "arch": "AMD64",
+  "system": "Windows",
+  "files": {
+    "SDL3.dll": "2921104b0ba4ae8980f7882c8171cfab9880d2312af67f86470a81b9b69e7144",
+    "SDL3_image.dll": "7def800a37b9f2909fd5edde4f19d212f3052d8c4798b13f939d3a36f222cb88",
+    "SDL3_mixer.dll": "fc58d2e9ac5422d64d20ba9655cb2b6cadb088453983e8db81554d63b7e9bbf9",
+    "SDL3_net.dll": "bec9bc4d0cec4a22235986770d3307623271929a3b94fcf2b2bedf6166550ffb",
+    "SDL3_rtf.dll": "01ea1332778242137e455f2d6b9b51a66d24e30f80475325b1e819dc2f2c245d",
+    "SDL3_ttf.dll": "277cf9e45c441f5373b3757c57861d3398410b337e8f545ee02b7a86e04634f0"
+  }
+}

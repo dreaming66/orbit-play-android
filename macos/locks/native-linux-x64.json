@@ -1,0 +1,1679 @@
+{
+  "platform": "linux-x64",
+  "engine": {
+    "name": "chiaki-py",
+    "version": "0.3.3+orbitplay.3",
+    "licence": "AGPL-3.0-only",
+    "origin": "engine",
+    "files": [],
+    "source": [
+      {
+        "repository": "https://github.com/Rothen/chiaki-py",
+        "commit": "ddb263a7e720166f5e34601fb0a67bdd748ca285"
+      },
+      {
+        "repository": "https://github.com/streetpea/chiaki-ng",
+        "commit": "0c4a45df0cae2af2ba2daef84e881850b07038a3",
+        "path": "libs/chiaki-ng"
+      },
+      {
+        "repository": "https://github.com/pybind/pybind11",
+        "commit": "f5fbe867d2d26e4a0a9177a51f6e568868ad3dc8",
+        "path": "deps/pybind11"
+      },
+      {
+        "repository": "https://github.com/streetpea/cpp-steam-tools",
+        "commit": "d36565f8eaca113efd454efe714126cd77a01512",
+        "path": "libs/chiaki-ng/third-party/cpp-steam-tools"
+      },
+      {
+        "repository": "https://github.com/curl/curl",
+        "commit": "b1ef0e1a01c0bb6ee5367bd9c186a603bde3615a",
+        "path": "libs/chiaki-ng/third-party/curl"
+      },
+      {
+        "repository": "https://github.com/streetpea/gf-complete",
+        "commit": "fa54a4670a5705c84abf6c24b92b0cd479625478",
+        "path": "libs/chiaki-ng/third-party/gf-complete"
+      },
+      {
+        "repository": "https://github.com/streetpea/jerasure",
+        "commit": "505ccb4bc69eee8d7ea40a6089a056b99671134f",
+        "path": "libs/chiaki-ng/third-party/jerasure"
+      },
+      {
+        "repository": "https://github.com/nanopb/nanopb",
+        "commit": "cad3c18ef15a663e30e3e43e3a752b66378adec1",
+        "path": "libs/chiaki-ng/third-party/nanopb"
+      },
+      {
+        "patch": "app/patches/chiaki-py-0.3.3-orbitplay.patch",
+        "sha256": "94750a4bd99f424514269f9306c06127404b58257a63da830096a6c54d81cfa1"
+      }
+    ]
+  },
+  "native": [
+    {
+      "name": "ffmpeg",
+      "version": "8.1.3",
+      "licence": "LGPL-2.1-or-later",
+      "origin": "pinned",
+      "files": [
+        "libavcodec-cccc6d10.so.62.28.103",
+        "libavutil-3b1ca293.so.60.26.103",
+        "libswscale-589b2aea.so.9.5.103"
+      ],
+      "source": [
+        {
+          "url": "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz",
+          "sha256": "7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3"
+        }
+      ]
+    },
+    {
+      "name": "apparmor",
+      "version": "4.0.1really4.0.1-0ubuntu0.24.04.9",
+      "packages": [
+        "libapparmor1:amd64"
+      ],
+      "licence": "GPL-2+",
+      "origin": "ubuntu",
+      "files": [
+        "libapparmor-13b9bc65.so.1.17.2"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/apparmor/apparmor_4.0.1really4.0.1.orig.tar.gz",
+          "sha512": "5e569c3f6adc7b72cd61c65c54a5c3686647eb535bf11e0ceb888e8a093f317fa49df598131493af6ec807011459286516df0170788d02fc73e3a70f218a1923"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/apparmor/apparmor_4.0.1really4.0.1-0ubuntu0.24.04.9.debian.tar.xz",
+          "sha512": "e23729efa34b53188806445970a03090885080b7b2498e503ae34fb61817f8ee7b6ee363c2bc75144c15695cc0af5fa0f95d14abe55cf8c76dd11e0b23efc0b5"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/apparmor/apparmor_4.0.1really4.0.1-0ubuntu0.24.04.9.dsc",
+          "sha512": "d7f981a9c9d5677ad0f93d242b2c5fce31446ec50552fdc95e92b3cde4dc0a3be8fe8ea131cf5aab93d4bb02691ebef32c69dfb8eaf0704774d37543473f5b8c"
+        }
+      ]
+    },
+    {
+      "name": "alsa-lib",
+      "version": "1.2.11-1ubuntu0.3",
+      "packages": [
+        "libasound2t64:amd64"
+      ],
+      "licence": "LPGL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libasound-ff4c69ef.so.2.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/alsa-lib_1.2.11.orig.tar.bz2",
+          "sha512": "7bf2c541dff5262c0302a1c716ca10cdb5105f4e0ad48f3341c3c7e975b0c3ea835a298a05974c3e216a85912c368d8025ba3cdda3ff04a7683133ce5b2a286d"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/alsa-lib_1.2.11.orig.tar.bz2.asc",
+          "sha512": "22ebba05f37ffe8e38644907e9037379c826ff36940f0c5a96f1c7abd5c2a87109899c362e242d12f079251b8423b8234ae4b333feddad5e220351828e30c732"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/alsa-lib_1.2.11-1ubuntu0.3.debian.tar.xz",
+          "sha512": "8a576e443008d7cad04ac7474fd69322ead756aa046086347657a17bc3f318f558bc9403184f60cd04df142ac55088a5955772c9e3c0e057b7e844ac6c9fac18"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/alsa-lib_1.2.11-1ubuntu0.3.dsc",
+          "sha512": "d26f939ee14e738ffad5f0ceafe45426f20b97c41bfff4181474f943e75a7e29b9ce75219f2088c1b8d6b7a25d2eeeae3f4b7fe240557bc32a1947ae82e4dd07"
+        }
+      ]
+    },
+    {
+      "name": "libasyncns",
+      "version": "0.8-6build4",
+      "packages": [
+        "libasyncns0:amd64"
+      ],
+      "licence": "LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libasyncns-47618619.so.0.3.1"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/liba/libasyncns/libasyncns_0.8-6build4.dsc",
+          "sha512": "ee44a25e91285da0ef579308424aca1fded92d4e4b8069eb3aad0c5c97ffc6b3516fb7a4cfb425b5660dd5c261130d0222d2aa4ba229aad942bf6a7facf69400"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/liba/libasyncns/libasyncns_0.8.orig.tar.gz",
+          "sha512": "2daad3a2d9eb875e0575843d9e9e2787be6cbba89211fd073fa8898ff80e0a891c7da1a7b0ef70f306318cb3a963ecd65d53d24d08b5f6b98e7cd2a3b3bdcda7"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/liba/libasyncns/libasyncns_0.8-6build4.debian.tar.xz",
+          "sha512": "93bfc15c7eced1a846547ecd02ea64aab352d7193eb326e976b1a5380660bc051faeb6fd3b51bf8bbb665d64984a1259a99d88732b076c164df93f75cdcc1c55"
+        }
+      ]
+    },
+    {
+      "name": "libbsd",
+      "version": "0.12.1-1build1.1",
+      "packages": [
+        "libbsd0:amd64"
+      ],
+      "licence": "BSD-3-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libbsd-e86cd4f0.so.0.12.1"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd_0.12.1.orig.tar.xz",
+          "sha512": "c45c7861b63295c118f53ce868437ad73887b6764708d0a348b796f5abe2cefc9adbb0dd3be23f6348d6bf63a9920a13b7f90d065299cac5a05ce0376211073a"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd_0.12.1.orig.tar.xz.asc",
+          "sha512": "f6c545317b9fe06ce6cfd34e579a5959524ad40f2b25d13617888dd9b79cd5b483e7d24aead540a0bf30a71cd11cc7ca932f41ae60a797b0e881474de9f30543"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd_0.12.1-1build1.1.debian.tar.xz",
+          "sha512": "7c71721236a65058e265e1a47ae4c81aaeab16e3340c6bf734da85c61069150e817194e87087c6a6315c4e0dd0678acaca55fa60463fa1156ee811b5d963abfd"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd_0.12.1-1build1.1.dsc",
+          "sha512": "2193901671b12cfde5d8c16e84603d49effd3dbc0f0161848df294cf2eeb4db2680e3c0a698e27d760e563e98bc68b738c7a92021a8e847fc211eca0083b136b"
+        }
+      ]
+    },
+    {
+      "name": "libcap2",
+      "version": "1:2.66-5ubuntu2.4",
+      "packages": [
+        "libcap2:amd64"
+      ],
+      "licence": "BSD-3-clause or GPL-2",
+      "origin": "ubuntu",
+      "files": [
+        "libcap-6ac6abc8.so.2.66"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libc/libcap2/libcap2_2.66.orig.tar.xz",
+          "sha512": "ac005b622f6e065f30ce282a5c87240e7b9da75366ee537aa4835bc501b44bc242c10a4ba4dc070e2415fc7f635d1c3c4e45fbeeaf962cf7973dda82bf6377f0"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libc/libcap2/libcap2_2.66-5ubuntu2.4.debian.tar.xz",
+          "sha512": "d8e7c11b8457de7606d007d8e447c2569a43d937096153b95e7702c4adef8031b0adb89be6d534896c93cb2e9a469eafbd6681d02a5567c33ed35bd2f94b1762"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libc/libcap2/libcap2_2.66-5ubuntu2.4.dsc",
+          "sha512": "4792efe7caeecddd81aed675be95828fdc03140484303be3548b7f55f0ffcd2fe039c87b4b4cd0f5ef30222adb3bb1baedb8a38f6418b64bd9816f9a318d60c9"
+        }
+      ]
+    },
+    {
+      "name": "dbus",
+      "version": "1.14.10-4ubuntu4.1",
+      "packages": [
+        "libdbus-1-3:amd64"
+      ],
+      "licence": "GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish",
+      "origin": "ubuntu",
+      "files": [
+        "libdbus-1-a6ae7b4e.so.3.32.4"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/d/dbus/dbus_1.14.10.orig.tar.xz",
+          "sha512": "775b708326059692937acb69d4ce1a89e69878501166655b5d1b1628ac31b50dd53d979d93c84e57f95e90b15e25aa33893e51a7421d3537e9c2f02b1b91bfae"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/d/dbus/dbus_1.14.10.orig.tar.xz.asc",
+          "sha512": "2a646884150f31e50b1bf2238fe21377929ceb536691fb9ef06aee25737c1a5be5ca18d8bdd8a02fdf3b00681fd26509a3e6e62a49541ef5685d09499ba9d30b"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/d/dbus/dbus_1.14.10-4ubuntu4.1.debian.tar.xz",
+          "sha512": "3b8a963e5143a0ca730aab7a90775c77958fd98dfe4e2d26f452115c8df748e5ca18cd501672e61b64ca7ae5af6b043f1119faa5928f9f47785a214fb2ae0455"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/d/dbus/dbus_1.14.10-4ubuntu4.1.dsc",
+          "sha512": "5ac50f3bfa7f83739b76897dddab068f756e54e3019a848fa8943f61fc9862c72e642f57c3c6a3392146ae817731779e3d8b1c91080ef79aaa906342b96003d3"
+        }
+      ]
+    },
+    {
+      "name": "libdecor-0",
+      "version": "0.2.2-1build2",
+      "packages": [
+        "libdecor-0-0:amd64"
+      ],
+      "licence": "Expat",
+      "origin": "ubuntu",
+      "files": [
+        "libdecor-0-dba9cad3.so.0.200.2"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdecor-0/libdecor-0_0.2.2-1build2.dsc",
+          "sha512": "8f8e45d64db6e854beae0b5461f2993d2af7fb75af91a19ac847befa9cd26d882f808b4e398b690f0736bb540ff03570378056d33354ff7f67d07cddb9297a0e"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdecor-0/libdecor-0_0.2.2.orig.tar.gz",
+          "sha512": "ddaaa75f1dc983e6d59e168896f8044cf6ac761675db6af410c6d2186bdc66942c98f36eb7a6e2836ce02dbb98189a80db30b7cef3dbaf49c7aae47c3eee22cc"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdecor-0/libdecor-0_0.2.2-1build2.debian.tar.xz",
+          "sha512": "b3e54799a165be6d169b2ba90906ab727e1db63bc24283aa8a4b5092ced6bd24b39c123272a2b69627eb4a8ecbbf2ccfcf1ce1486440775b0c4e8dd85863081a"
+        }
+      ]
+    },
+    {
+      "name": "libdrm",
+      "version": "2.4.125-1ubuntu0.1~24.04.2",
+      "packages": [
+        "libdrm2:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libdrm-ff39219a.so.2.125.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdrm/libdrm_2.4.125.orig.tar.xz",
+          "sha512": "faad141f48a49915c0312eb635df76968f0f4d41bb6851be625a7ae0e24826e7283b5ec9ec3b09ead9a96297bf42221c411288f9b000c3dbc159ed8dde93a7e4"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdrm/libdrm_2.4.125.orig.tar.xz.asc",
+          "sha512": "e6bf22220e0a5212164f2c1ed0dd4dbbd3c535ac9856af7e3098778a9c0ada2accd955165dc04f48386a0f006b57145399381a4e9fc0d0e6365c6239810be147"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdrm/libdrm_2.4.125-1ubuntu0.1%7e24.04.2.debian.tar.xz",
+          "sha512": "e17919e5a33ca4d6c6518f8ec81f30cd31a38f9b1da072c0e846929bf13e1621319d7147c60d51b92c3d22ac0ab59f8a07c3c794cc2ea187c119091263061077"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libd/libdrm/libdrm_2.4.125-1ubuntu0.1%7e24.04.2.dsc",
+          "sha512": "4e5fcde5b02e6a79b984d16b4dd92d8f60fa95c619db2b1e5a6ce8e7a0389938a4c7a6be94bc3ee503dea2fc3fdc4467825142f574af7ab46e8a2225ed561605"
+        }
+      ]
+    },
+    {
+      "name": "libevent",
+      "version": "2.1.12-stable-9ubuntu2.2",
+      "packages": [
+        "libevent-2.1-7t64:amd64"
+      ],
+      "licence": "BSD-3-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libevent-2-a061bf2e.1.so.7.0.1"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libe/libevent/libevent_2.1.12-stable.orig.tar.gz",
+          "sha512": "88d8944cd75cbe78bc4e56a6741ca67c017a3686d5349100f1c74f8a68ac0b6410ce64dff160be4a4ba0696ee29540dfed59aaf3c9a02f0c164b00307fcfe84f"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libe/libevent/libevent_2.1.12-stable-9ubuntu2.2.debian.tar.xz",
+          "sha512": "f8e5702aad9b6423a3d6f562b162a9a544c6d9fb8e3c60a15899f172b2eb266198b98fec9264715426b75e442bc077cd512e87e8064a7427537541bac733bf3f"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libe/libevent/libevent_2.1.12-stable-9ubuntu2.2.dsc",
+          "sha512": "1c85d49f12cd2a3a32dc8c2f0232dcbcf8406c363f97c7ff1739a3f57a43b3a5b2a7049149523e1af206eb9c30b7f094c3bfb6b222eb60fffc811642b1e46e81"
+        }
+      ]
+    },
+    {
+      "name": "libffi",
+      "version": "3.4.6-1build1",
+      "packages": [
+        "libffi8:amd64"
+      ],
+      "licence": "Expat",
+      "origin": "ubuntu",
+      "files": [
+        "libffi-00f593fe.so.8.1.4"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libf/libffi/libffi_3.4.6-1build1.dsc",
+          "sha512": "21cc7b6880fac7c143e88a81c47e5144d38bea3fd66f71182d1408f56bfc6801d39481638e04c02bb29dfc2429e3d968b65591cf95d20cfeca6769684d3c86ac"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libf/libffi/libffi_3.4.6.orig.tar.gz",
+          "sha512": "cbacde8911aa6a9fae5c0a8d5959221a25bf8a3310c44a7f4ef755e6676f5226b9f2d1c6cfb36c117ebed10d379aa24b4b7516c3e0dca3bf73f9439057463eb8"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libf/libffi/libffi_3.4.6-1build1.debian.tar.xz",
+          "sha512": "432e6e7ddb9aecca508f982293112b2bf86f5da2d6d646437b10b2857dadaf2c8aecb1646d2e592c259df26a5240f69cc1411155cbad8c3d942748d6856e587c"
+        }
+      ]
+    },
+    {
+      "name": "flac",
+      "version": "1.4.3+ds-2.1ubuntu2",
+      "packages": [
+        "libflac12t64:amd64"
+      ],
+      "licence": "GPL-2+ or LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libFLAC-03f99851.so.12.1.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/f/flac/flac_1.4.3%2bds-2.1ubuntu2.dsc",
+          "sha512": "98b615502a74b886933af802a554ea744bff8278f0e783972d1b0f8a33ae52b3518b87e998566e89a9216d4ebd26e25a3ebf4f85e7f01b6c4bdf1a5ac561132e"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/f/flac/flac_1.4.3%2bds.orig.tar.xz",
+          "sha512": "b492a0401d74e3e910bfffd37ef37a6a9f63c03cb1d64e01324e6fc2b893b2afccb397521d5071ecb0bd8cc044c510da3540458656a95e951ae4131b960374fa"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/f/flac/flac_1.4.3%2bds-2.1ubuntu2.debian.tar.xz",
+          "sha512": "b3f90a80453c145d162fdfb474f5cdb6e233ba682215a0b85fecdb513462702cfb37c798efb714ec4972bf28e74b516b5f5f0fb85ca104d6800b0521bb339e62"
+        }
+      ]
+    },
+    {
+      "name": "fmtlib",
+      "version": "9.1.0+ds1-2",
+      "packages": [
+        "libfmt9:amd64"
+      ],
+      "licence": "Expat with embedded exception",
+      "origin": "ubuntu",
+      "files": [
+        "libfmt-da008b90.so.9.1.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/universe/f/fmtlib/fmtlib_9.1.0%2bds1-2.dsc",
+          "sha512": "7ba94d4f39278c6ee7a7e244c28acb806e667c571a54de1e3a0a296f994bb536ed285cb539193e42f2c05261bd3c3e3ef8059d104a585b9186c41cd3db9baadf"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/universe/f/fmtlib/fmtlib_9.1.0%2bds1.orig.tar.gz",
+          "sha512": "b2efc826e385ff49d4bc9a37405efcf5b9f8b75a5bee38476312960b7198f1a7fdd4588799e5a5bca1c3082f6a1e95349be661e1359b48c2681b1a3988e4ad0e"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/universe/f/fmtlib/fmtlib_9.1.0%2bds1-2.debian.tar.xz",
+          "sha512": "9a340771968a3c4daa26c19ba8e5b00b9cbae0eefc6158470d99b527801490a4a588832e629a8c80c070b3e7261092faa890daced4aeed2f1e74053b68388abb"
+        }
+      ]
+    },
+    {
+      "name": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.4",
+      "packages": [
+        "libgbm1:amd64"
+      ],
+      "licence": "MIT",
+      "origin": "ubuntu",
+      "files": [
+        "libgbm-3c781e20.so.1.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mesa/mesa_25.2.8.orig.tar.xz",
+          "sha512": "a238965ee235bd9178d26b210fc3996b77927dab31964b76cd1e1e72cfffbefbd96e4a57ec4f5018205a58354cd41d6cf99bbc712b275a7518710a34511dfb13"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mesa/mesa_25.2.8-0ubuntu0.24.04.4.debian.tar.xz",
+          "sha512": "9aa9810d8ca24824d3b28e3979a167c111b01896ee172b3756d4a8da66da7e25615d410203cbdf56aae71104a5248dfd26e9fda8ef696ebb1f4bff20a954b01e"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mesa/mesa_25.2.8-0ubuntu0.24.04.4.dsc",
+          "sha512": "a964680f1644767a70ffc34bdd77603bfd48917e8c384de1b7fa277e845a1e90864207980c2e7ed0e7b4e4f6f0d3a377b9a2abeef830b0ffe58090462eaffc3b"
+        }
+      ]
+    },
+    {
+      "name": "libgcrypt20",
+      "version": "1.10.3-2ubuntu0.2",
+      "packages": [
+        "libgcrypt20:amd64"
+      ],
+      "licence": "Most of the package is licensed under the GNU Lesser General Public",
+      "origin": "ubuntu",
+      "files": [
+        "libgcrypt-6ad6d700.so.20.4.3"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgcrypt20/libgcrypt20_1.10.3.orig.tar.bz2",
+          "sha512": "8a8d4c61a6622d8481ceb9edc88ec43f58da32e316f79f8d4775325a48f8936aaa9eb355923b39e2c267b784e9c390600daeb62e0c94f00e30bbadb0d8c0865d"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgcrypt20/libgcrypt20_1.10.3.orig.tar.bz2.asc",
+          "sha512": "9b176a7bca3b8521fe03c3f771a3d039c4e1da98f6ce61f6c1bbb485e5785ca58e191c4eb54d6c69a1ae79e82d786c22836bef96d30d7b9852b508f3b65fb15a"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgcrypt20/libgcrypt20_1.10.3-2ubuntu0.2.debian.tar.xz",
+          "sha512": "2958fdab5cffe840fd2a381869b440b118c3cd1ddcd5c9146f3fedf6c5c7d9ab2d774e3003284ca607ae167fb3eaa15c31389dddee03b2e257ed5cf05233d4c9"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgcrypt20/libgcrypt20_1.10.3-2ubuntu0.2.dsc",
+          "sha512": "5cda08cc099cb35d39dc4417692d9933a5f374ced0748a8feb4b8587b1a6e4fe65a0e031c228b1e1a27f970fd90b439e7254335595a0675864687dc8510448e4"
+        }
+      ]
+    },
+    {
+      "name": "libgpg-error",
+      "version": "1.47-3build2.1",
+      "packages": [
+        "libgpg-error0:amd64"
+      ],
+      "licence": "LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libgpg-error-6cb18a00.so.0.34.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgpg-error/libgpg-error_1.47.orig.tar.bz2",
+          "sha512": "bbb4b15dae75856ee5b1253568674b56ad155524ae29a075cb5b0a7e74c4af685131775c3ea2226fff2f84ef80855e77aa661645d002b490a795c7ae57b66a30"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgpg-error/libgpg-error_1.47.orig.tar.bz2.asc",
+          "sha512": "babf3a17429aa7ad5d952099ea8d21bb5c9ba1bc74ea46f3027e0293449c32365208a05e141fa0bf033491320679b0b212f49919452f3dc63cce5d7f355d7195"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgpg-error/libgpg-error_1.47-3build2.1.debian.tar.xz",
+          "sha512": "7e9c008e3d0501fe45d0f9b342d8a8bf88ef7995bba63b458aa419a4592606ad71f731c54287e6e32e6533c84420206f97f8e031a999df6d57a8fd45328f6f55"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libg/libgpg-error/libgpg-error_1.47-3build2.1.dsc",
+          "sha512": "4123fef7fe452ad802c1f3d38e63d9bfc0b97610a9b32359316a5cb1fc4d85e7842804360e341e0ad9e52d876c5a0a992a76d094a9c08831af829c6462bfa127"
+        }
+      ]
+    },
+    {
+      "name": "libidn2",
+      "version": "2.3.7-2build1.1",
+      "packages": [
+        "libidn2-0:amd64"
+      ],
+      "licence": "GPL-3+",
+      "origin": "ubuntu",
+      "files": [
+        "libidn2-6e632fd9.so.0.4.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libi/libidn2/libidn2_2.3.7.orig.tar.gz",
+          "sha512": "eab5702bc0baed45492f8dde43a4d2ea3560ad80645e5f9e0cfa8d3b57bccd7fd782d04638e000ba07924a5d9f85e760095b55189188c4017b94705bef9b4a66"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libi/libidn2/libidn2_2.3.7.orig.tar.gz.asc",
+          "sha512": "00e5f8c3b6b1aef9ee341db99b339217080a57dbe65fba56798d60ad4be971a9535d8ae27e1f243b18b9fc9e900ada6c452b040a6c8094d5e05d8a76d1d79c03"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libi/libidn2/libidn2_2.3.7-2build1.1.debian.tar.xz",
+          "sha512": "5f8a3e69bcf2dfe58617153b4da23ea1fd9cf9c6aaf894045b8e8f6cb2ab0d8ce73df204fe165fd7ebad3dfda1ddfc1b1442ce5c99fa00d224e3924df64e133c"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libi/libidn2/libidn2_2.3.7-2build1.1.dsc",
+          "sha512": "5e382469d7280794c3eac36d0837cdf31bf2719e1dd6332d428da56de2960e7375558e65102359bb46af8c23724cf8d812a2900d36deb70d977e2069dc82db32"
+        }
+      ]
+    },
+    {
+      "name": "json-c",
+      "version": "0.17-1build1",
+      "packages": [
+        "libjson-c5:amd64"
+      ],
+      "licence": "Expat",
+      "origin": "ubuntu",
+      "files": [
+        "libjson-c-5cb4dfc8.so.5.3.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/j/json-c/json-c_0.17-1build1.dsc",
+          "sha512": "979ffa0934e1fd885ba2495d4a7b4993a0738ae21fd77f096b35899345242ceaf0420c2f3e74418009d7ea2024293165eb06b5cdffa657c5bf279af298471891"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/j/json-c/json-c_0.17.orig.tar.gz",
+          "sha512": "23347ced2a82f1c612d277c25bf822bdf0649f9c62ba0d92c84bf8fdd6b34452aeaa3a52b0fb581249f8fa255d8cef74425ab4b1699e50968e86e80d36b29137"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/j/json-c/json-c_0.17-1build1.debian.tar.xz",
+          "sha512": "43a42b1cac900cdc4fbaa1f7e43bccf02b0704ab313145c9d6d8b56f6dd1d76b48236fedcdfe1d0eb5043daa7adcc511a75a97c27098c9d0d69da695c687558b"
+        }
+      ]
+    },
+    {
+      "name": "lcms2",
+      "version": "2.14-2ubuntu0.1",
+      "packages": [
+        "liblcms2-2:amd64"
+      ],
+      "licence": "MIT",
+      "origin": "ubuntu",
+      "files": [
+        "liblcms2-65d94892.so.2.0.14"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lcms2/lcms2_2.14.orig.tar.gz",
+          "sha512": "92fba0a457ea81590eba0b8d98b7b621da6a83e3857948585e0b524235954954f9ac1670cf6a19b457c0fce22a87899ea4c5810db1ff2acf7c6b6e0dc4b61a1b"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lcms2/lcms2_2.14-2ubuntu0.1.debian.tar.xz",
+          "sha512": "d56bd933a8c054d3a43174c9fa148a8c6ff60dbdd39485b4a05bfca2ea69ca888c4fd15fb727e1fd52ad65340eb14f501cb173fe4c3ac83741d182a1c26d4c34"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lcms2/lcms2_2.14-2ubuntu0.1.dsc",
+          "sha512": "48cc08cd8988b4e1206f1d3ba5bad185e45df814816574778259357de39134b2f921d4f7c31a79ed9950b8dc4da17782a0577004a822fc5d254b8928d0a4ba7c"
+        }
+      ]
+    },
+    {
+      "name": "lz4",
+      "version": "1.9.4-1build1.1",
+      "packages": [
+        "liblz4-1:amd64"
+      ],
+      "licence": "BSD-2-clause",
+      "origin": "ubuntu",
+      "files": [
+        "liblz4-40bffd0a.so.1.9.4"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lz4/lz4_1.9.4.orig.tar.gz",
+          "sha512": "043a9acb2417624019d73db140d83b80f1d7c43a6fd5be839193d68df8fd0b3f610d7ed4d628c2a9184f7cde9a0fd1ba9d075d8251298e3eb4b3a77f52736684"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lz4/lz4_1.9.4-1build1.1.debian.tar.xz",
+          "sha512": "deb05c99d5ba5702997608b9c5fbe72b1a383bce253e0e25c409746c44d98245c559c0744767a18d32bdb5303a575c18f5c784fe4ad0b03565a13450c86c74f1"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lz4/lz4_1.9.4-1build1.1.dsc",
+          "sha512": "92ed13e86d10857d6a9d0398ce200b54b6aa66d45f9f72bda5fddec53fb00291d48e6efb932085a57361c364c551a8d0e2dfe12331abcafc92b7f61884a239cd"
+        }
+      ]
+    },
+    {
+      "name": "xz-utils",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "packages": [
+        "liblzma5:amd64"
+      ],
+      "licence": "PD",
+      "origin": "ubuntu",
+      "files": [
+        "liblzma-26b37d25.so.5.4.5"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/xz-utils/xz-utils_5.6.1%2breally5.4.5.orig.tar.xz",
+          "sha512": "5cbc3b5bb35a9f5773ad657788fe77013471e3b621c5a8149deb7389d48535926e5bed103456fcfe5ecb044b236b1055b03938a6cc877cfc749372b899fc79e5"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/xz-utils/xz-utils_5.6.1%2breally5.4.5-1ubuntu0.4.debian.tar.xz",
+          "sha512": "103e129a77cab76e73d0551a867dfc6a266e142b6fe38b299040e403054c1089772a24ba4c72b0bee44ea7f642de880e30985aecce17e451f29ff7cac98c8629"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/xz-utils/xz-utils_5.6.1%2breally5.4.5-1ubuntu0.4.dsc",
+          "sha512": "4bf1dd4b0f2abc036d94b6582633389a5a30b1e4a33bbcb77403e22772f3fad671101c8301bbe5332c7ced2c5d11a4360c2a45799b8a2bcaf3ade637e2e79634"
+        }
+      ]
+    },
+    {
+      "name": "libmd",
+      "version": "1.1.0-2build1.1",
+      "packages": [
+        "libmd0:amd64"
+      ],
+      "licence": "BSD-3-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libmd-423e1858.so.0.1.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libm/libmd/libmd_1.1.0.orig.tar.xz",
+          "sha512": "5d0da3337038e474fae7377bbc646d17214e72dc848a7aadc157f49333ce7b5ac1456e45d13674bd410ea08477c6115fc4282fed6c8e6a0bf63537a418c0df96"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libm/libmd/libmd_1.1.0.orig.tar.xz.asc",
+          "sha512": "b0ff3baa7eedc205ee6f8b844859145fa6922c39e8f62f1e997851a65b2881649b438a37baa5800d140541da6f4dacc9f92a370f945d7461937b8cdedeca1cef"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libm/libmd/libmd_1.1.0-2build1.1.debian.tar.xz",
+          "sha512": "b013b32fbc71ca9195e4ce9b25f5440cf746e539d72090a0f50e226783ee4885050f8e245fe75fe76775c84d6dcaf6ce684cbd9dd89d09265fae3c9f27a885af"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libm/libmd/libmd_1.1.0-2build1.1.dsc",
+          "sha512": "f8b23db30a025da74030294c8580158376e908df287cf62cd8d7901e600c015514080a48a069d141c86ab7d157a9dce220d1186a9d6d693fe6916ffa5747b289"
+        }
+      ]
+    },
+    {
+      "name": "miniupnpc",
+      "version": "2.2.6-1build2",
+      "packages": [
+        "libminiupnpc17:amd64"
+      ],
+      "licence": "BSD-3-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libminiupnpc-de68525d.so.17"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/miniupnpc/miniupnpc_2.2.6-1build2.dsc",
+          "sha512": "da61fb5ba53c70e6b9fd6b7ce07a471ddbf28d48eb442c7994121131fa7986171e7c4b557575eb4860fcc0272c0e45ba10645a30d7806f233971e52ecbe4559d"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/miniupnpc/miniupnpc_2.2.6.orig.tar.gz",
+          "sha512": "012a7a7c96694890af458933f0bc14573f5c85cc5f3021854e1a965574f993be174ca15c1b0edb224333c2560c3a44cd68a067527db832475a16dbbaaaf48125"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/miniupnpc/miniupnpc_2.2.6.orig.tar.gz.asc",
+          "sha512": "d63f05739d95c6de295c51d7ae9acc7ca5acc8d49f252e4b39764b6855e0559ea4ed198095218d7bd7d848d5c1009a32250238c7a327f4098fd4d1934899e53b"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/miniupnpc/miniupnpc_2.2.6-1build2.debian.tar.xz",
+          "sha512": "2c6eb30b73bd06b6c555e679399429d749a245569a3d1fcfa29170d703ea5e8ed8cdc341f25770ceecf9fc310031f6c5a091c1340f6ba053b648b324d77643a5"
+        }
+      ]
+    },
+    {
+      "name": "lame",
+      "version": "3.100-6build1",
+      "packages": [
+        "libmp3lame0:amd64"
+      ],
+      "licence": "LGPL-2+",
+      "origin": "ubuntu",
+      "files": [
+        "libmp3lame-14b664b4.so.0.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lame/lame_3.100-6build1.dsc",
+          "sha512": "1364977f94e86fc5d48b01a226d816e1345e5da8e6397d5ca9db6b33249af41683cd4784c3979c87369fab06c5f016bfa25faa6871dc65eef85f5827d4b3af28"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lame/lame_3.100.orig.tar.gz",
+          "sha512": "0844b9eadb4aacf8000444621451277de365041cc1d97b7f7a589da0b7a23899310afd4e4d81114b9912aa97832621d20588034715573d417b2923948c08634b"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/l/lame/lame_3.100-6build1.debian.tar.xz",
+          "sha512": "dd7848fc9f2c0193a3b71ced499c9e9ec4cc74b59bdd05c647fbf8a947f752cab2d0b6fb7727637f9297c95ad6eb4fb74c523d69574c42321b73dc86c92b7383"
+        }
+      ]
+    },
+    {
+      "name": "mpg123",
+      "version": "1.32.5-1ubuntu1.1",
+      "packages": [
+        "libmpg123-0t64:amd64"
+      ],
+      "licence": "LGPL-2.1",
+      "origin": "ubuntu",
+      "files": [
+        "libmpg123-af6e041a.so.0.48.2"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mpg123/mpg123_1.32.5.orig.tar.xz",
+          "sha512": "145ededa22ccc9f2ab449014eb4bc64c5fcd33ac7f0d2958762c67abf0a021119789fc9bafade7fbf6a083a5afb602e40de7928bcb4cd7002e6c5df1fc5d2256"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mpg123/mpg123_1.32.5-1ubuntu1.1.debian.tar.xz",
+          "sha512": "b2578627cac7b6e605d228384c6780bb06f811a1dc0e91cd1540f7c89a146333f6d10e0c6c2ca7869dc3529cb8bc4763b92505e1776b87ebd41feeab64b534b5"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mpg123/mpg123_1.32.5-1ubuntu1.1.dsc",
+          "sha512": "610beb67cedb6d44e6c3912a43a2b3e924c3ef023acced8530624e1cd6550fe5c51148fbebc37f2aadaac806becee5281da0bbd6ebfeb1b02e8b00e57615773e"
+        }
+      ]
+    },
+    {
+      "name": "nghttp2",
+      "version": "1.59.0-1ubuntu0.4",
+      "packages": [
+        "libnghttp2-14:amd64"
+      ],
+      "licence": "Expat",
+      "origin": "ubuntu",
+      "files": [
+        "libnghttp2-46764ab5.so.14.26.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/n/nghttp2/nghttp2_1.59.0.orig.tar.gz",
+          "sha512": "bcb53ff45afae003f11a9feaa21dd80a3abfcde9b3a7fd1f04fc4382d71b5d4430e2d015765a7ae8d68454fcf06e4560c4cb585133aefb237d6ea526f61a8ebd"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/n/nghttp2/nghttp2_1.59.0-1ubuntu0.4.debian.tar.xz",
+          "sha512": "772de1e6c13fcac45ebe7050db19c225b5e889f11234da446268ac9c84e932fee6a3ca2161bdf75092ce518f0637f189d91cbb189d362fc9118cd8039a78e6fa"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/n/nghttp2/nghttp2_1.59.0-1ubuntu0.4.dsc",
+          "sha512": "0b952d54608ccef01e309c91512f3567c2e847d2d76a983cc3be56f66f4a20226de629e5d4e96472334d5c06a1444db6922964f85952066d5dae08449ce86a72"
+        }
+      ]
+    },
+    {
+      "name": "libogg",
+      "version": "1.3.5-3build1",
+      "packages": [
+        "libogg0:amd64"
+      ],
+      "licence": "BSD-3-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libogg-1017f00b.so.0.8.5"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libo/libogg/libogg_1.3.5-3build1.dsc",
+          "sha512": "1effae362618c2e6524a4487426ede23ca917757578312896443c6e4b1da4f7afdda9201cca1f914c769ca6c03d499701881e83ab986191205cc1ba52670fc08"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libo/libogg/libogg_1.3.5.orig.tar.xz",
+          "sha512": "5d1cbc2a3a1fcf5543f5729bd5eb560cfc740c5d17a2492ead137970c45e6203ec1f5de536d77c4b73ece9e3b0046eaa9181c02a09de72ac7ae51b1fca1e1ee7"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libo/libogg/libogg_1.3.5-3build1.debian.tar.xz",
+          "sha512": "fb84fd54e29ba7ee6815e27dba3961d81d147b1e6278d21c7d1909f88e1907e61ffc60595e099970ba1be047f71ebeb699a5fbb202f1c68109d9e75a7c1f3368"
+        }
+      ]
+    },
+    {
+      "name": "opus",
+      "version": "1.4-1build1",
+      "packages": [
+        "libopus0:amd64"
+      ],
+      "licence": "BSD-3-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libopus-63ddaf05.so.0.9.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/o/opus/opus_1.4-1build1.dsc",
+          "sha512": "2124d0290f0837c29d3fb69aee37ad7656f14b2427ec5e95957dc5de30135e44392ae4895fdfc47352e08a39b8b149764d95367fe3f34d6b59ecaff63ada4e94"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/o/opus/opus_1.4.orig.tar.gz",
+          "sha512": "1ecd39e0add24de12823bf7c936bb67441228721e2cdae0edbfcf3cee0894bcc6edf2a1d0ca5cdfdad1565803bf39cc4c985ad32710c2a9582f850adeb5ca631"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/o/opus/opus_1.4-1build1.debian.tar.xz",
+          "sha512": "4e9df88224b2462e4d8293a6f17b49c76ef7c886a0713f570e02dc6443def00abe1bb0ca699a6aa2ceba96aa2d36d483fc5c677cf1ba72319678d4aec41df2f5"
+        }
+      ]
+    },
+    {
+      "name": "libplacebo",
+      "version": "6.338.2-2build1",
+      "packages": [
+        "libplacebo338:amd64"
+      ],
+      "licence": "LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libplacebo-c796e73d.so.338"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/universe/libp/libplacebo/libplacebo_6.338.2-2build1.dsc",
+          "sha512": "3c6873b704651a414d2652cc53ba13130d31819f685a374af0f652ae73176e771530982c61540674869d9b063f9943eb82d6c0a27ce3f687f8ef94a7c5aea111"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/universe/libp/libplacebo/libplacebo_6.338.2.orig.tar.xz",
+          "sha512": "0ed6994b441daf70b1cdc96caada5b56e9a923c7e460e34f14695d88a568bb58ff58d66e780fa243573cef8e5ef4e5e11bc33fdbc82c39046059c758c565a3b4"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/universe/libp/libplacebo/libplacebo_6.338.2-2build1.debian.tar.xz",
+          "sha512": "474ed4f0f13fb3559bd2e034e5f6bcc3d5daf3d9c950cf7c65e7d19411317570804ce8be7da650e5800ad18d38f70145f7d20b49ce473ec65f234b6b0c4206df"
+        }
+      ]
+    },
+    {
+      "name": "libpsl",
+      "version": "0.21.2-1.1build1",
+      "packages": [
+        "libpsl5t64:amd64"
+      ],
+      "licence": "MIT",
+      "origin": "ubuntu",
+      "files": [
+        "libpsl-ae6c5a9a.so.5.3.4"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libp/libpsl/libpsl_0.21.2-1.1build1.dsc",
+          "sha512": "f6036e1386802ab44ad0d65b81f4e81dd2ac084da738752f058d58f8d96074b2ab7b00e8275cdd73bedb18d5ae6ba1fc4b19fb95d4b61e58df5695225629ef7c"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libp/libpsl/libpsl_0.21.2.orig.tar.xz",
+          "sha512": "5308feee863b84705246ce303c093e0c9fecd948ab382fd7480e9ea1ca5f72de42fc2c8f70472a97603580a3fd1eb2b552b093d79756e9fe93effba9f25b6aa4"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libp/libpsl/libpsl_0.21.2-1.1build1.debian.tar.xz",
+          "sha512": "316b41dc3611a45c0b7ab0ec7fc617d2c710f8e11d943daefa524fc92155b63e777504a11dbe1b8427e1ad6d15f98095c90cd115df71fb8f90449a461dc9cd3d"
+        }
+      ]
+    },
+    {
+      "name": "pulseaudio",
+      "version": "1:16.1+dfsg1-2ubuntu10.1",
+      "packages": [
+        "libpulse0:amd64"
+      ],
+      "licence": "LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libpulse-3d78bd6b.so.0.24.2",
+        "libpulsecommon-16-00ab68a6.1.so"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/p/pulseaudio/pulseaudio_16.1%2bdfsg1.orig.tar.xz",
+          "sha512": "9ffdfd8e0c05934c6ca1073822f3eb55c4b95cc7c8f399b744507e33e836156d78b6da904457af85efe727cddfd0c838688603e261305e85070dc0fddf61e914"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/p/pulseaudio/pulseaudio_16.1%2bdfsg1-2ubuntu10.1.debian.tar.xz",
+          "sha512": "a88b83a6f8c25b4569de337ffa9bb9f32926259943412774aad39f0ee739add23ead951212d1fac976e84e785be35969801defaaa9f8fd20c0cf5426cd9cccb3"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/p/pulseaudio/pulseaudio_16.1%2bdfsg1-2ubuntu10.1.dsc",
+          "sha512": "f320447e3eb5c19a20b828b3ffe8e4c6b8237ca25affbea2f87d594dbab357e81f947534b5fb7d3b169db74490a0fa33d5705c6aca6e652358fdab9625561f63"
+        }
+      ]
+    },
+    {
+      "name": "libsamplerate",
+      "version": "0.2.2-4build1",
+      "packages": [
+        "libsamplerate0:amd64"
+      ],
+      "licence": "BSD-2-clause",
+      "origin": "ubuntu",
+      "files": [
+        "libsamplerate-d18228ce.so.0.2.2"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsamplerate/libsamplerate_0.2.2-4build1.dsc",
+          "sha512": "23c977358b3ec94d061d7f3f60a660c7ee347a3ae2317feadb71397c04c0b8032983393af8f0682d9b0372a3441a046fa1c8b60096c1b5c569648de39c9ba4d5"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsamplerate/libsamplerate_0.2.2.orig.tar.gz",
+          "sha512": "37e0fd604907caf978659466289315befd66eec16c21a94e0b6106de18ffe803fbf2e7f3a8fb0430b33c0b784ecd6d4eaf3b9a862ed2670104647decbee913d6"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsamplerate/libsamplerate_0.2.2-4build1.debian.tar.xz",
+          "sha512": "f68c338570f0d00480ebaa0891a032df53b99f9066f842dae4755c15112c202b84d5b0f17f66c689974278fef0a8386cac29456441a305d6b69f3427f30a21cd"
+        }
+      ]
+    },
+    {
+      "name": "libsdl2",
+      "version": "2.30.0+dfsg-1ubuntu3.1",
+      "packages": [
+        "libsdl2-2.0-0:amd64"
+      ],
+      "licence": "zlib/libpng and zlib-libpng-like-permissive",
+      "origin": "ubuntu",
+      "files": [
+        "libSDL2-2-2507acbb.0.so.0.3000.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsdl2/libsdl2_2.30.0%2bdfsg.orig.tar.gz",
+          "sha512": "ee988831872b3e7367bc2ee2e67b811c8f03c402969f42881a770af78ceada972e462c09e83f46ee594a412915cdec83d8d958420cc2bd001ffd4194c8dd7f20"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsdl2/libsdl2_2.30.0%2bdfsg-1ubuntu3.1.debian.tar.xz",
+          "sha512": "6f6e4f77c3cb32b0cd39f17024ea938d1846f007e85fb97a8d2cbda1715f24a894dd390f7aee57c8044de39b4d0018eac714a1bbf1fd67ed222a2295eeea7850"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsdl2/libsdl2_2.30.0%2bdfsg-1ubuntu3.1.dsc",
+          "sha512": "1a930656a61f5d337f8c462fd15842be2d03b13ed0e4209b827732ca5bcd9c6783af5beb0b88aa4f889809898b2c033888ebf7e83ba837cd9226c861e142c838"
+        }
+      ]
+    },
+    {
+      "name": "libsndfile",
+      "version": "1.2.2-1ubuntu5.24.04.1",
+      "packages": [
+        "libsndfile1:amd64"
+      ],
+      "licence": "LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libsndfile-3b9c4be9.so.1.0.37"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsndfile/libsndfile_1.2.2.orig.tar.gz",
+          "sha512": "fb8b4d367240a8ac9d55be6f053cb19419890691c56a8552d1600d666257992b6e8e41a413a444c9f2d6c5d71406013222c92a3bfa67228944a26475444240a1"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsndfile/libsndfile_1.2.2-1ubuntu5.24.04.1.debian.tar.xz",
+          "sha512": "1e8ce0dab4ef80e4357d94a1d440e7aebed640eea96fd908baf09cafcb918604efa39a310c5ffcc994240797f90b1c3b0a29a8bdf8022cd2f9db81e4086db47b"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libsndfile/libsndfile_1.2.2-1ubuntu5.24.04.1.dsc",
+          "sha512": "6a1829bbd60ddf97ccd61e2870b4abe2917797e7f806ee8796edf53c6c55338ecc1ad0a9b8090ca91ce4afb30d7a089d3bdd71a8e99ce93e149bd96f66bc5d55"
+        }
+      ]
+    },
+    {
+      "name": "libssh2",
+      "version": "1.11.0-4.1ubuntu0.24.04.4",
+      "packages": [
+        "libssh2-1t64:amd64"
+      ],
+      "licence": "BSD3",
+      "origin": "ubuntu",
+      "files": [
+        "libssh2-13077343.so.1.0.1"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libssh2/libssh2_1.11.0.orig.tar.gz",
+          "sha512": "ef85e152dc252bd9b1c05276972b9c22313f5d492743dde090235742746d67f634f2a419eff9162132e2274c8582113b75279b074e0c7b34b2526b92fd1a1e8e"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libssh2/libssh2_1.11.0.orig.tar.gz.asc",
+          "sha512": "6187582a94be24d9ca68963b6d139982e8527378aee7ef8a4cbc0f5c2bae8aee4552e32ec85eb290ec4e940f1d6ebf6737f92468215e0b43b245762753bb2647"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libssh2/libssh2_1.11.0-4.1ubuntu0.24.04.4.debian.tar.xz",
+          "sha512": "5a5da2c869bc5d532214d68ed73cb99a4baba639d47a39a3697ccbe6e5377e784b54fabea2e0722514e4f180e73e022ed151fbe24ad965fc5e96d670dbd0f47c"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libs/libssh2/libssh2_1.11.0-4.1ubuntu0.24.04.4.dsc",
+          "sha512": "39eb50f2c66660f453335f3f124d4914e2d4209ef3c405736c10ad98415d13d324c8e909a6d4e2a4738d6dbd51644ecf68aa54ab3425747638a7c6ea6a50930d"
+        }
+      ]
+    },
+    {
+      "name": "openssl",
+      "version": "3.0.13-0ubuntu3.16",
+      "packages": [
+        "libssl3t64:amd64"
+      ],
+      "licence": "Apache-2.0",
+      "origin": "ubuntu",
+      "files": [
+        "libcrypto-6866ed71.so.3",
+        "libssl-a40e7b67.so.3"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/openssl_3.0.13.orig.tar.gz",
+          "sha512": "22f4096781f0b075f5bf81bd39a0f97e111760dfa73b6f858f6bb54968a7847944d74969ae10f9a51cc21a2f4af20d9a4c463649dc824f5e439e196d6764c4f9"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.16.debian.tar.xz",
+          "sha512": "55f136d2ddff466a14bcbd09cf6c9d6f6a847a5d78bcfadb2b6eaeee19398d14f7a8e6a9a82f3ed10ece70baab0933c0ff155b179294a549f013157e62b91d56"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.16.dsc",
+          "sha512": "713ae161099b664e5396b95f25ab2d33784370bfcb47f9c28402b51fbe932bcde7c695630ad9c8c8d1515448e8b6ed023beeffa7425132ee70c2491dd86609f2"
+        }
+      ]
+    },
+    {
+      "name": "systemd",
+      "version": "255.4-1ubuntu8.18",
+      "packages": [
+        "libsystemd0:amd64"
+      ],
+      "licence": "LGPL-2.1+",
+      "origin": "ubuntu",
+      "files": [
+        "libsystemd-b10be60f.so.0.38.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/s/systemd/systemd_255.4.orig.tar.gz",
+          "sha512": "8a2bde11a55f7f788ba7751789a5e9be6ce9634e88d54e49f6e832c4c49020c6cacaf2a610fe26f92998b0cbf43c6c2150a96b2c0953d23261009f57d71ea979"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/s/systemd/systemd_255.4-1ubuntu8.18.debian.tar.xz",
+          "sha512": "bcdea3df2c9c9c5df0e20ebb6f3c88ce626553dc11b0ed5e36c283007f53934ce6fa3690b8267fce8889145b632e017d5767322637845182aec237a3e9b556e3"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/s/systemd/systemd_255.4-1ubuntu8.18.dsc",
+          "sha512": "dac6c6477e3cec9f2ba86b8bd2ed5576bb24f9b12b07edd283113b2c986360014e381e70e85945dee9b4686a1774e82cfd82dbac54eacd393ce1a60e8de88fc9"
+        }
+      ]
+    },
+    {
+      "name": "libunistring",
+      "version": "1.1-2build1.1",
+      "packages": [
+        "libunistring5:amd64"
+      ],
+      "licence": "LGPL-3+ or GPL-2+",
+      "origin": "ubuntu",
+      "files": [
+        "libunistring-7bcf825c.so.5.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libu/libunistring/libunistring_1.1.orig.tar.xz",
+          "sha512": "01a4267bbd301ea5c389b17ee918ae5b7d645da8b2c6c6f0f004ff2dead9f8e50cda2c6047358890a5fceadc8820ffc5154879193b9bb8970f3fb1fea1f411d6"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libu/libunistring/libunistring_1.1.orig.tar.xz.asc",
+          "sha512": "f94912a52df8d7863de271315c8b5a7e1e0ab7aabb66273fcdb81c48aa0b23360b80fdb1df9f768aede47dd5a92a280868db41147139dfabecbc82511715db4d"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libu/libunistring/libunistring_1.1-2build1.1.debian.tar.xz",
+          "sha512": "c8c03af60f056eeb8d5b16ca5e6df6029506266f383d1f5ca61be8ae6a64ad50a918b5c818db1f1d88fc9086169290df1e25749c9aacb0054ea308c1f92ecdb8"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libu/libunistring/libunistring_1.1-2build1.1.dsc",
+          "sha512": "94e0463201534ac0db023f29ffde1c63b479ead150a59a0bd27b9e0fc425976e3eb057657bf4f9e0c572816dc5219d8df9cb5ec872bc433d4166a888f8ab69c8"
+        }
+      ]
+    },
+    {
+      "name": "libvorbis",
+      "version": "1.3.7-1build3",
+      "packages": [
+        "libvorbis0a:amd64",
+        "libvorbisenc2:amd64"
+      ],
+      "licence": "BSD-3-Clause",
+      "origin": "ubuntu",
+      "files": [
+        "libvorbis-ba084667.so.0.4.9",
+        "libvorbisenc-f62e5237.so.2.0.12"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libv/libvorbis/libvorbis_1.3.7-1build3.dsc",
+          "sha512": "34d5175bd0ce6e35e35e0fc976dfcf162fa18200caa4799f71bc747968855de9c0b73dff111e952222d7267a0d186171a3378f8453ba90f2ab11400be1f52fe0"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libv/libvorbis/libvorbis_1.3.7.orig.tar.gz",
+          "sha512": "8a83ac9e9197f32fad4430946dba3927921320492f9e96cda546e8eb3981e2664da97f77e43cb197577ec056437785168ca7c4138f8bf7f2ba93899846932eb2"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libv/libvorbis/libvorbis_1.3.7-1build3.debian.tar.xz",
+          "sha512": "c342f26c4acb5c91322a5023abdbaf043e5c684e184ff3ea12f97f327907d5a659c258e324c4fd913a8d1623ed6f99bb285bef4de9005e4d93e3a8037a00d054"
+        }
+      ]
+    },
+    {
+      "name": "vulkan-loader",
+      "version": "1.3.275.0-1build1",
+      "packages": [
+        "libvulkan1:amd64"
+      ],
+      "licence": "Apache-2.0",
+      "origin": "ubuntu",
+      "files": [
+        "libvulkan-e833b010.so.1.3.275"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/v/vulkan-loader/vulkan-loader_1.3.275.0-1build1.dsc",
+          "sha512": "b6ca89a5f43f2e2af57de27412e367d7e2af75268dd4456b1b286ee9455532441431f63182549c3b87c5f81c54a5ee5bd915018c59c5b2c358364fa4c6b333ab"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/v/vulkan-loader/vulkan-loader_1.3.275.0.orig.tar.xz",
+          "sha512": "018c93a4f3394d58a9fb97366b1481ab55bd2aac92cda7d9c19c23476ad4ec1f490db4e23f82c4d41b32d8886f6f3db00d63e2f647a8b71ce568c69a9e488684"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/v/vulkan-loader/vulkan-loader_1.3.275.0-1build1.debian.tar.xz",
+          "sha512": "1c5784db21cdbdccecb32b6a07cb852cc4c488f0179cbf8641dbc2842c8be4bdcde1802c4dfca37b2d6bc044dfe09ee1f9316b01d48468d6120f40c3358385d8"
+        }
+      ]
+    },
+    {
+      "name": "wayland",
+      "version": "1.22.0-2.1build1",
+      "packages": [
+        "libwayland-client0:amd64",
+        "libwayland-cursor0:amd64",
+        "libwayland-egl1:amd64"
+      ],
+      "licence": "X11",
+      "origin": "ubuntu",
+      "files": [
+        "libwayland-client-1c22abb4.so.0.22.0",
+        "libwayland-cursor-bcb52f21.so.0.22.0",
+        "libwayland-egl-f62e5dae.so.1.22.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.22.0-2.1build1.dsc",
+          "sha512": "ceaa6962707af8ed645e4b39d7de665134fd09659994549ad268faf6331c37ff2128c90cd1627bf73296e89774c06494e21c26929f0f2c3136e0990339ba06a9"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.22.0.orig.tar.gz",
+          "sha512": "81e03cec2dd33cb7bf9c859062c5b9e239c1e3cc7fab75ffcfe3b8117ad242e9f32a7be599e99adba66d468fcb49d74a891b2cc3d158a1d58509b094c0364733"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.22.0-2.1build1.diff.gz",
+          "sha512": "9ad84ff68e8802209ab3953fb6b5472a30ac7dd11ba7bb58f7179eb0e324840c79b6fc4c27cad0c78774878bdc8bbe079f1f2050470a3b1f9b6634659a664977"
+        }
+      ]
+    },
+    {
+      "name": "libx11",
+      "version": "2:1.8.7-1ubuntu0.1",
+      "packages": [
+        "libx11-xcb1:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libX11-xcb-941ab0ca.so.1.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11_1.8.7.orig.tar.gz",
+          "sha512": "67575740356aecc6a7a4898e92ff1007aa6a44ff506d80fe577c1bdc3d64a900edf545cf3e082e9f17c25f4afe28e724145d5e82ae428bdc44348d368d9451a6"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11_1.8.7.orig.tar.gz.asc",
+          "sha512": "92c410ca14412092680bd511f9536fcf1eb1f32632c33fb833246f8c90bb6dcb8045b9e12cbffa0b6093bf91fe8897ba76d2abb4303a343b4b7deb3b586098b4"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11_1.8.7-1ubuntu0.1.diff.gz",
+          "sha512": "79912802828cfc48ffa5535c775948f59e71ba234e78749304439c6a3abd3b5be67d16971222c8a658237f6dbbd5bffeefd73045698e8c77a3fe4860a324057f"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11_1.8.7-1ubuntu0.1.dsc",
+          "sha512": "1e2f64a88718bd25deb362edf14b284b3004f731bde9bd69e2d4571175cf604b0b58be1d03ec3d967654cee596eecfad668bfd2cedb03ccd8df1807dc914ec51"
+        }
+      ]
+    },
+    {
+      "name": "libxau",
+      "version": "1:1.0.9-1build6",
+      "packages": [
+        "libxau6:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXau-8040da3f.so.6.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxau/libxau_1.0.9-1build6.dsc",
+          "sha512": "7cb47244c991544aed1268a831fbbd157713cbefb6252c8fe863522b6f1e3f1bd4dab892fbecdb253246c2fe34cd48a838b1139bdbc59e2cbd54cf1581af57df"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxau/libxau_1.0.9.orig.tar.gz",
+          "sha512": "3b22f34a4e35d17421189df8ce3f858b0914aef0cea0b12689dd8576f14eb811e39d6e32384251573daa7e3daba400deea98e7c0e29b4105138cf82195d7f875"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxau/libxau_1.0.9.orig.tar.gz.asc",
+          "sha512": "e59b2944591499d0c0291a8d80ad8ee2cb13ee00c32b0d26c6af12a2bb96c947d4d15924ef15b377b8d7640b75b50f9b8127ba53c582090b3f73b7bcf9e00b01"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxau/libxau_1.0.9-1build6.diff.gz",
+          "sha512": "49c075d30bcadd86ea03acc160824d06f32c65c5cd71e6f08ba2aece7ef719980f595f54f106d0c4d8e3d35d00e922289516907e7ba56741065253879faeba03"
+        }
+      ]
+    },
+    {
+      "name": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "packages": [
+        "libxcb1:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libxcb-7958a013.so.1.1.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxcb/libxcb_1.15-1ubuntu2.dsc",
+          "sha512": "6dc4a78314ca9afd78fbbdd5fd5d966819d72815815052e192b95c0a390cf15b5ac5551832072cbc2a9522e6022063c633883ccf0a537aeca894fc596da8b5fb"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxcb/libxcb_1.15.orig.tar.gz",
+          "sha512": "4099899c37fdda62a9a0883863ee9e50b5072e8f396ba6f4594965d9f1743fb6ea991974a99974c6f39bac14ce9aad5669fa633ac1ad2390280d613cc66eb00e"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxcb/libxcb_1.15-1ubuntu2.diff.gz",
+          "sha512": "ad67cab4521b787432cd2b0387eb84131903c5d135e0f2bd7ddbc2cc9966da769692591c2c53372f558e74210d998e5d57f4674635461be577b29c177ee0825c"
+        }
+      ]
+    },
+    {
+      "name": "libxcursor",
+      "version": "1:1.2.1-1build1",
+      "packages": [
+        "libxcursor1:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXcursor-09bd5941.so.1.0.2"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxcursor/libxcursor_1.2.1-1build1.dsc",
+          "sha512": "34687a568b1df3fe62551fe5f5e0eaf2c833a82aef84287d817bfdaf5cd26dd037e65ed38ef9c6fc94e0f3964d9bbf923040fd9129ee9240a79b78123d1dc9c6"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxcursor/libxcursor_1.2.1.orig.tar.gz",
+          "sha512": "381c8762b5aa0dedb610e563bc595f901ec06eac0da832be4829f413869ce5092b47b33c2059d816e29dc525e5615358add98c305b9bda63c5ffac8b52b2e287"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxcursor/libxcursor_1.2.1-1build1.debian.tar.xz",
+          "sha512": "1178a6dbc76d15f7ea149ff5e406cfd74d4ebeb57e03941cfe5dc8bd6da90016fc2b02bfc167a37d356be7c243abd192a6eed5f11b811bb059373721e748a5ab"
+        }
+      ]
+    },
+    {
+      "name": "libxdmcp",
+      "version": "1:1.1.3-0ubuntu6",
+      "packages": [
+        "libxdmcp6:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXdmcp-667d97d6.so.6.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxdmcp/libxdmcp_1.1.3-0ubuntu6.dsc",
+          "sha512": "daa70b073691db6046dfb0900d5dac63daa213b96b8e019e132dafc12d0cd0c9167c9216d823191ddfbabf16e6290073229f3b6ba310c86234a13e05c3cbc28a"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxdmcp/libxdmcp_1.1.3.orig.tar.gz",
+          "sha512": "edd05654ad9ea893e9e08269e25ea050d10eaf9f997a08494e24127d1ba0c896cd5338b4595b155c8cbf576e1d910b76e6ad7820fee62d74644f1f276551e2f2"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxdmcp/libxdmcp_1.1.3-0ubuntu6.diff.gz",
+          "sha512": "5b6effc30e3f6dba946dd95c73d3242210d99612aec3dc8df4fe986a42758e7d9c6ddc7a713375edb0c78a1875e64872ca9329c8d5be83984c66e8457c355c23"
+        }
+      ]
+    },
+    {
+      "name": "libxfixes",
+      "version": "1:6.0.0-2build1",
+      "packages": [
+        "libxfixes3:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXfixes-89e5897f.so.3.1.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxfixes/libxfixes_6.0.0-2build1.dsc",
+          "sha512": "bb2e50c2cdf3fde833ca97bb144abf4817848de0600b53b1e08b650817a568ea5c84df5f1c3db5b16c5d774b3e2dbef9281315adb5abab3e42138a9dcc8091ca"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxfixes/libxfixes_6.0.0.orig.tar.gz",
+          "sha512": "422ff6aa6dddbb5d790ddf351b12556d37312d67b3adc8c276fb507b8278703b30841f81e526f119b9ab53a3bb8c7c5a742a43826287110ef5417dd84f01348a"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxfixes/libxfixes_6.0.0.orig.tar.gz.asc",
+          "sha512": "3f00205ee9c67956d1e06ba5f8b0271d7015b31b6b21f782fcbeac25d9494ecee5303a3900abb72e2480c5a98abf3739aa30117c8384f568e1ea05b9dd020714"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxfixes/libxfixes_6.0.0-2build1.diff.gz",
+          "sha512": "78ce5d8c5880370f474710da9c10e4bef3f36df2af1b0d7acc7a5aa27d2451c5e4bf62172e9062e0353f159a03c44376dc8ee5cf64dcebd23d310597780dc561"
+        }
+      ]
+    },
+    {
+      "name": "libxi",
+      "version": "2:1.8.1-1build1",
+      "packages": [
+        "libxi6:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXi-a51348c9.so.6.1.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi_1.8.1-1build1.dsc",
+          "sha512": "a595c1330ded96ddf9499dfd2dd03d8ca88c782ab0a4d1e42fd12965c8882d69feb429c50939cbb5e64df22624a954bdceeeaa826fc34280c7c2514a3d3ba08c"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi_1.8.1.orig.tar.gz",
+          "sha512": "26f07ab8276dea07f38b10e86da9e93b23f189459e1a9ed40c6fd3c4f0d98a8b72d2d0ef95125b51284893696b972cd370c4061901d0b982eac5add56975647a"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi_1.8.1.orig.tar.gz.asc",
+          "sha512": "0e8068b3e98ac8c52a5c145d49354e2a4c8b3636fcb2445ba73ee167d789c2e491cfeb3e752eca32e69f6617dbbf57b330237864bab26efcd3a2dbc1e00edbfd"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi_1.8.1-1build1.diff.gz",
+          "sha512": "49533d48a7466e77e4e5ee7bdb6e51fc32b9f6df6d5ecb3cb4a6c4de588b9dbe15396990b17972ae526a956f469447fd8d302e52a0f982d6360347300da774ee"
+        }
+      ]
+    },
+    {
+      "name": "libxkbcommon",
+      "version": "1.6.0-1build1",
+      "packages": [
+        "libxkbcommon0:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libxkbcommon-3eb6c731.so.0.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxkbcommon/libxkbcommon_1.6.0-1build1.dsc",
+          "sha512": "6ca10bd09941775faa1c41f2c029475a4b4e165b17b30fe91147ed481c514bc8df7c474a0d8c7a61084c3dc9deb15b81da11b9c4437c7cd25ba551b1a27fcc36"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxkbcommon/libxkbcommon_1.6.0.orig.tar.xz",
+          "sha512": "4f93225eada1c5d0806bbc01f72d82d72729f4580ade963ff6a386711c9b2232aae5213c8488abf01c3b81f0e1fdb7f4d8a4d3786113ccc134251ff164c4be5c"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxkbcommon/libxkbcommon_1.6.0-1build1.debian.tar.xz",
+          "sha512": "9ada0e5c9682f9d19250eb6aa4b001d2a1efb83b85a4976d05ce64411a9e526028c15122040316f6bec092e5fe4c223085637dd78a85bd317c4bb954eda949ad"
+        }
+      ]
+    },
+    {
+      "name": "libxrandr",
+      "version": "2:1.5.2-2build1",
+      "packages": [
+        "libxrandr2:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXrandr-bc6120a7.so.2.2.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxrandr/libxrandr_1.5.2-2build1.dsc",
+          "sha512": "7202328baddfe98069460aee97828e1b2f4920364dfd4f805edad9a212dca1ea9d275cdcf86692bce6e1e68e57ccc9115ef33f531c29e06398de4a062ad83263"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxrandr/libxrandr_1.5.2.orig.tar.gz",
+          "sha512": "309df91127ae17d8bb5a4382b22d1cf788733775dfddcb7932b3edb6f4121728daa7bba1e95ee5e250b2f8b03907a2564dcb3d645d7a5ef6314d0d7b09bac75d"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxrandr/libxrandr_1.5.2-2build1.diff.gz",
+          "sha512": "4a7833925b2b1713457b842706e4423f0b482ad07d83af0a442ba4eba7eb14283d9aa71a716f32897cde6779354482b0caf760f912b23771f8e39d6263b56748"
+        }
+      ]
+    },
+    {
+      "name": "libxss",
+      "version": "1:1.2.3-1build3",
+      "packages": [
+        "libxss1:amd64"
+      ],
+      "licence": "see copyright file",
+      "origin": "ubuntu",
+      "files": [
+        "libXss-1e165bf4.so.1.0.0"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxss/libxss_1.2.3-1build3.dsc",
+          "sha512": "89d7696e99feab1245bbf36c73f304b351f34d04ecb51c4a3c58f164ac3240344f137fbddcbe7e50ef34ddf5a5fb6f4fb1c7a2b6fa97728571774784ecb61b38"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxss/libxss_1.2.3.orig.tar.gz",
+          "sha512": "8f0d1d460027acfd50a312bf3b10407959d5ccbd9e76b319563535ba9038e1195cf0493664f80fd86e61ed037593d43e7b9a4f8f5d1f0c719d42935bf74ad68f"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxss/libxss_1.2.3.orig.tar.gz.asc",
+          "sha512": "678529385a502d93119ea4b3d4a94a19b79ee1b41e54c9526277cfa20e47bef04bb007fa089edcc9722f748dd27b7f58db5c732fe94c09112cec74425dbcc5d9"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxss/libxss_1.2.3-1build3.diff.gz",
+          "sha512": "85f453e87a6dc3d6287320256316dfbdc728c815850cc106ac1be5c2160014326c611ad53fb9cd63d3c4689921e3989a3d1da911859419186ee860761b301a4d"
+        }
+      ]
+    },
+    {
+      "name": "libzstd",
+      "version": "1.5.5+dfsg2-2build1.1",
+      "packages": [
+        "libzstd1:amd64"
+      ],
+      "licence": "BSD-3-clause or GPL-2",
+      "origin": "ubuntu",
+      "files": [
+        "libzstd-0a2128bc.so.1.5.5"
+      ],
+      "source": [
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libz/libzstd/libzstd_1.5.5%2bdfsg2.orig.tar.xz",
+          "sha512": "0b24cf71636b36ae17f617f0a4a2e1253ba6a7bfcd8b6f4717cc59310e92d23bde0945f885fa80622d84961b85fa6ba74e3436ab1badc687e8a13ac428a71b8d"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libz/libzstd/libzstd_1.5.5%2bdfsg2-2build1.1.debian.tar.xz",
+          "sha512": "8d57d913e68ec6722378c7d04b1513ac565b8bdda527f615aaa13f3270c423c1f1ee9575b50330c827de64dc66b25a60cbfe5b53d197346a0cff27d5fb735e40"
+        },
+        {
+          "url": "http://archive.ubuntu.com/ubuntu/pool/main/libz/libzstd/libzstd_1.5.5%2bdfsg2-2build1.1.dsc",
+          "sha512": "58915fc819994cbf1e5db663bcdf266ebf0d9967a25e549645be22c27fe7390a5cc000af3a40494895c0102b95c41caf54cb0ed1b3331e9921bfae181a9603b9"
+        }
+      ]
+    }
+  ],
+  "python": [
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "licence": "PSF-2.0"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5",
+      "licence": "Apache-2.0 AND MIT"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "licence": "Apache 2.0"
+    },
+    {
+      "name": "altgraph",
+      "version": "0.17.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "licence": "MPL-2.0"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "licence": "MIT-0"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "licence": "MIT"
+    },
+    {
+      "name": "chiaki-py",
+      "version": "0.3.3+orbitplay.3",
+      "licence": "AGPL-3.0-only"
+    },
+    {
+      "name": "dualsense-py",
+      "version": "0.4.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "hidapi_py",
+      "version": "0.2.0",
+      "licence": "MIT License"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "licence": "BSD-3-Clause"
+    },
+    {
+      "name": "macholib",
+      "version": "1.16.4",
+      "licence": "MIT"
+    },
+    {
+      "name": "miniaudio",
+      "version": "1.71",
+      "licence": "MIT"
+    },
+    {
+      "name": "multidict",
+      "version": "7.2.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.3",
+      "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "licence": "Apache-2.0 OR BSD-2-Clause"
+    },
+    {
+      "name": "pip",
+      "version": "26.2.2",
+      "licence": "MIT"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "licence": "BSD-3-Clause"
+    },
+    {
+      "name": "pycryptodomex",
+      "version": "3.23.0",
+      "licence": "BSD, Public Domain"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.13.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.46.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "pyinstaller",
+      "version": "6.22.3",
+      "licence": "GPLv2-or-later with a special exception which allows to use PyInstaller to build and distribute non-free programs (inclu"
+    },
+    {
+      "name": "pyinstaller-hooks-contrib",
+      "version": "2026.8",
+      "licence": "Apache Software License; GNU General Public License v2 (GPLv2)"
+    },
+    {
+      "name": "PyOpenGL",
+      "version": "3.1.10",
+      "licence": "BSD License"
+    },
+    {
+      "name": "PyQt6",
+      "version": "6.11.0",
+      "licence": "GPL-3.0-only"
+    },
+    {
+      "name": "PyQt6-Qt6",
+      "version": "6.11.2",
+      "licence": "LGPL v3"
+    },
+    {
+      "name": "PyQt6-WebEngine",
+      "version": "6.11.0",
+      "licence": "GPL-3.0-only"
+    },
+    {
+      "name": "PyQt6-WebEngine-Qt6",
+      "version": "6.11.2",
+      "licence": "LGPL v3"
+    },
+    {
+      "name": "PyQt6_sip",
+      "version": "13.13.1",
+      "licence": "BSD-2-Clause"
+    },
+    {
+      "name": "PySDL3",
+      "version": "0.9.12b1",
+      "licence": "MIT"
+    },
+    {
+      "name": "reactivex",
+      "version": "5.1.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "setuptools",
+      "version": "84.0.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "licence": "PSF-2.0"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1",
+      "licence": "Apache-2.0"
+    }
+  ]
+}

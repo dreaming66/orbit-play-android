@@ -13,13 +13,18 @@ This repository builds upon and combines open-source projects. All original copy
      - `app/src/main/cpp/chiaki-jni.c`, `video-decoder.c`/`h`, `audio-output.cpp`/`h`: MediaCodec output catch-up frame drop, safe decoder output thread shutdown, immediate Oboe stop on session stop, audio overflow catch-up trimming, and DualSense USB HID/haptics JNI extensions.
 
 2. **Orbit Play / Orbit Link** — https://github.com/saawant12/orbit-play-ps5 & https://github.com/saawant12/orbit-link
-   - Directories: `native-link/` (`link-core`, `link-proto`, `link-node`, `link-ps5`, `link-android`, `link-server`), PS5 helper payload `app/src/main/assets/orbit-play.elf` (`v0.8.1`), and Android client integration in `app/src/main/java/dev/orbitplay/android/`
+   - Directories: `macos/` (macOS desktop app), `native-link/` (`link-core`, `link-proto`, `link-node`, `link-ps5`, `link-android`, `link-server`), PS5 helper payload `app/src/main/assets/orbit-play.elf` (`v0.8.1`), and Android client integration in `app/src/main/java/dev/orbitplay/android/`
    - License:
+     - `AGPL-3.0-only` (`macos/` desktop app and `chiaki-py` integration): see [macos/LICENSE](macos/LICENSE) & [macos/THIRD_PARTY_NOTICES.md](macos/THIRD_PARTY_NOTICES.md)
      - `GPL-3.0-or-later` (`link-core`, `link-proto`, `link-node`, `link-ps5`, `link-android`, PS5 helper): see [native-link/LICENSE](native-link/LICENSE)
      - `AGPL-3.0-or-later` (`link-server`): see [native-link/LICENSE-AGPL](native-link/LICENSE-AGPL)
    - Rust crate notices: see [native-link/THIRD_PARTY_NOTICES.md](native-link/THIRD_PARTY_NOTICES.md)
 
-3. **Google Oboe** — https://github.com/google/oboe
+3. **chiaki-py** — https://github.com/Rothen/chiaki-py
+   - Build lock & patches: `macos/locks/engine.json`, `macos/patches/chiaki-py-0.3.3-orbitplay.patch`, `macos/patches/chiaki-ng-0c4a45df-orbitplay.patch`
+   - License: `AGPL-3.0-only` (wraps `chiaki-ng`, `FFmpeg` decode-only, `SDL2`, `PyQt6` — Qt 6.11.2 third-party notices archived in [macos/licenses/qt-6.11.2-notices.txt](macos/licenses/qt-6.11.2-notices.txt))
+
+4. **Google Oboe** — https://github.com/google/oboe
    - Directory: `app/src/main/cpp/oboe/`
    - License: Apache License 2.0 ([app/src/main/cpp/oboe/LICENSE](app/src/main/cpp/oboe/LICENSE))
 

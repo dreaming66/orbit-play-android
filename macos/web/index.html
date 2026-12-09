@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#352334">
+  <title>Orbit Play</title>
+  <link rel="icon" href="/brand/orbit-mark.png" type="image/png">
+  <link rel="preload" href="/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body data-screen="home">
+  <header class="masthead">
+    <button id="home" class="home-button" aria-label="Return to main menu" hidden><img src="/brand/orbit-mark.png" alt="" width="40" height="40"><span data-i18n>Main menu</span></button>
+    <h1 class="wordmark"><img src="/brand/orbit-play-wordmark.png" alt="Orbit Play" width="2172" height="724"></h1>
+  </header>
+  <main>
+    <section id="home-screen" aria-label="Main menu">
+      <nav class="title-menu" aria-label="Main menu">
+        <button id="play" class="menu-item selected" disabled data-i18n>Start playing</button>
+        <button id="settings" class="menu-item" data-i18n>Playback</button>
+        <button id="controls" class="menu-item" data-i18n>Controls</button>
+        <button id="console" class="menu-item" data-i18n>Console setup</button>
+        <button id="app-settings" class="menu-item" data-i18n>Settings</button>
+        <button id="download" class="menu-item" data-i18n>Get PS5 helper</button>
+      </nav>
+      <p id="home-status" class="home-status" role="status" data-i18n>Connecting to Orbit Play…</p>
+    </section>
+    <section id="console-screen" class="console-screen" aria-labelledby="card-title" hidden>
+      <ol class="steps" aria-label="Connection steps"><li data-step="1"><span>01</span> <span data-i18n>Find</span></li><li data-step="2"><span>02</span> <span data-i18n>Pair</span></li><li data-step="3"><span>03</span> <span data-i18n>Play</span></li></ol>
+      <h2 id="card-title" tabindex="-1" data-i18n>Connect your console</h2>
+      <p id="description" data-i18n>Enter your PS5’s local address, then find it. If the Orbit Play helper isn’t running yet, start it from here.</p>
+      <p id="active-user" class="user" hidden></p>
+      <form id="connect-form" novalidate>
+        <div id="address-field"><div id="consoles" class="consoles" hidden><h3 id="consoles-title" data-i18n>Saved consoles</h3><ul id="console-list" aria-labelledby="consoles-title"></ul></div><label for="host" data-i18n>Console address</label><div class="input-row"><input id="host" name="host" autocomplete="off" spellcheck="false" placeholder="PS5_IP" required aria-describedby="host-error"><button id="find" class="solid" type="submit" data-i18n>Find console</button></div><p id="host-error" class="field-error" role="alert" hidden></p><div class="launch-row"><button id="launch" class="secondary" type="button" data-i18n>Start helper on PS5</button><small data-i18n>No helper running yet? Orbit Play sends its helper through Payload Manager or your ELF loader and starts it.</small></div>
+          <details id="anywhere" class="anywhere"><summary data-i18n>Not at home? Set up from anywhere</summary>
+            <p class="fine-print" data-i18n>The PS5 must be on, online and running the Orbit Play helper. On the PS5, open the Orbit Play icon on its home screen, choose <strong>Play away from home</strong>, then <strong>Get a code</strong>. Enter that code and the trust code here.</p>
+            <div class="anywhere-codes"><label for="away-code"><span data-i18n>Away code</span><input id="away-code" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" maxlength="31" aria-describedby="away-code-error"></label><label for="anywhere-trust"><span data-i18n>Trust code</span><input id="anywhere-trust" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="anywhere-trust-error"></label></div>
+            <p id="away-code-error" class="field-error" role="alert" hidden></p><p id="anywhere-trust-error" class="field-error" role="alert" hidden></p>
+            <label for="anywhere-server" class="anywhere-server"><span data-i18n>Orbit Link server</span> <small data-i18n>Leave it empty for Orbit Play’s server.</small><input id="anywhere-server" autocomplete="off" spellcheck="false" placeholder="https://link.example.com" maxlength="159"></label>
+            <button id="join" class="solid" type="button" data-i18n>Connect through Orbit Link</button>
+          </details></div>
+        <div id="code-field" hidden><label for="code" data-i18n>Code shown on your PS5</label><div class="input-row"><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="code-error code-hint"><button id="trust" class="solid" type="button" data-i18n>Trust this computer</button></div><p id="code-error" class="field-error" role="alert" hidden></p><small id="code-hint" data-i18n>This is Orbit Play’s device code. Your Remote Play PIN is handled automatically. No screen on the PS5? The code is also in <code>/data/orbit-play/trust-code.txt</code> on the PS5, for a file or FTP app.</small></div>
+        <div id="passcode-field" hidden><label for="passcode" data-i18n>PS5 login passcode</label><div class="input-row"><input id="passcode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" placeholder="0000" aria-describedby="passcode-error passcode-hint"><button id="send-passcode" class="solid" type="button" data-i18n>Continue</button></div><p id="passcode-error" class="field-error" role="alert" hidden></p><small id="passcode-hint" data-i18n>The four digits you enter when you log in to this profile on the PS5. Orbit Play keeps it only until you quit, to reconnect.</small></div>
+        <div id="game-field" class="game-field" hidden><label for="game" data-i18n>Start in</label><select id="game" aria-describedby="game-hint"><option value="" data-i18n>The PS5’s home screen</option></select><small id="game-hint" data-i18n>Orbit Play asks the PS5 to start the game as soon as your stream opens.</small></div>
+        <div id="actions" class="actions" hidden><button id="primary" class="solid" type="button" data-i18n>Pair locally</button><button id="stop" type="button" class="secondary" hidden data-i18n>Stop</button><button id="back" type="button" class="text-button" data-i18n>Change console</button></div>
+      </form>
+      <details id="away" class="away" hidden>
+        <summary><span><span id="away-title" data-i18n>Play away from home</span> <span id="away-state" class="away-state"></span></span></summary>
+        <p id="away-status" class="away-status" role="status"></p>
+        <details id="away-server"><summary data-i18n>Use your own Orbit Link server</summary><label for="link-server" data-i18n>Server address</label><input id="link-server" autocomplete="off" spellcheck="false" placeholder="https://link.example.com" maxlength="159"><small data-i18n>Leave it empty to use Orbit Play’s server. It only introduces your devices; your stream goes straight between them.</small><label for="link-code"><span data-i18n>Code from your server</span> <small data-i18n>Only if your server gives codes for new devices.</small></label><input id="link-code" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" maxlength="31"></details>
+        <div class="actions"><button id="away-on" class="secondary" type="button" data-i18n>Turn on</button><button id="away-off" class="text-button" type="button" hidden data-i18n>Turn off</button></div>
+      </details>
+      <details id="console-options">
+        <summary data-i18n>Profile &amp; connection options</summary>
+        <p id="settings-user" data-i18n>Connect your PS5 to set up Remote Play.</p>
+        <div class="settings-actions"><button id="review-restore" class="secondary" disabled data-i18n>Restore account settings</button></div>
+        <div class="loader-ports"><label for="manager-port"><span data-i18n>Payload Manager port</span><input id="manager-port" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false"></label><label for="loader-port"><span data-i18n>ELF loader port</span><input id="loader-port" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false"></label></div>
+        <p class="fine-print" data-i18n>Start helper on PS5 uses the ELF loader only when Payload Manager is unavailable.</p>
+        <label class="check"><input id="autostart" type="checkbox"><span><span data-i18n>Start the helper by itself on the PS5</span> <small><span data-i18n>Payload Manager then starts Orbit Play’s helper each time the jailbreak loads it, so there is nothing to send after a PS5 restart. Orbit Play adds its helper to Payload Manager’s Autoload list and leaves the rest of that list alone.</span> <span id="autostart-note"></span></small></span></label>
+        <p class="fine-print" data-i18n>Use a trusted local network. Pairings are stored privately on this computer. The helper’s control channel uses local HTTP.</p>
+        <div class="settings-actions"><button id="diagnostics" class="text-button" data-i18n>Export diagnostics</button><button id="forget" class="text-button" data-i18n>Forget saved connections</button></div>
+      </details>
+    </section>
+    <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+  </main>
+  <footer class="footer">
+    <span id="playback-summary">720p · 60 fps · 10 Mbps</span>
+    <span class="key-hints"><span data-i18n><kbd>↑</kbd><kbd>↓</kbd> Move</span><span data-i18n><kbd>Enter</kbd> Select</span><span data-i18n><kbd>Esc</kbd> Back</span></span>
+    <span id="preview-label" class="preview-label" data-i18n>Orbit Play beta</span><span class="update-links"><button id="open-update" class="update-notice text-button" hidden></button><button id="update-now" class="update-notice text-button" hidden data-i18n>Update now</button></span>
+  </footer>
+  <dialog id="settings-dialog" class="screen-dialog" aria-labelledby="playback-title">
+    <form method="dialog" class="dialog-back"><button class="text-button" data-i18n>← Main menu</button></form>
+    <div class="dialog-content">
+      <img class="section-logo" src="/brand/orbit-mark.png" alt="" width="64" height="64">
+      <h2 id="playback-title" data-i18n>Playback</h2><p data-i18n>Set up your next stream.</p>
+      <form id="quality-form" novalidate>
+        <fieldset id="resolution" class="choice-group"><legend data-i18n>Resolution</legend><div class="choices">
+          <label><input type="radio" name="resolution" value="360"><span>360p</span></label>
+          <label><input type="radio" name="resolution" value="540"><span>540p</span></label>
+          <label><input type="radio" name="resolution" value="720" checked><span>720p</span></label>
+          <label><input type="radio" name="resolution" value="1080"><span>1080p</span></label>
+        </div></fieldset>
+        <fieldset id="fps" class="choice-group"><legend data-i18n>Frame rate</legend><div class="choices">
+          <label><input type="radio" name="fps" value="30"><span>30 fps</span></label>
+          <label><input type="radio" name="fps" value="60" checked><span>60 fps</span></label>
+        </div></fieldset>
+        <fieldset id="codec" class="choice-group" aria-describedby="codec-hint"><legend data-i18n>Video codec</legend><div class="choices">
+          <label><input type="radio" name="codec" value="h264" checked><span>H.264</span></label>
+          <label><input type="radio" name="codec" value="hevc"><span>HEVC</span></label>
+        </div><p id="codec-hint" class="fine-print" data-i18n>HEVC (H.265) gives a sharper picture at the same bitrate. It needs more from computers that decode it without hardware help.</p></fieldset>
+        <label for="bitrate" data-i18n>Bitrate · Mbps</label><div class="stepper"><button id="bitrate-down" type="button" aria-label="Decrease bitrate">−</button><input id="bitrate" type="text" inputmode="decimal" role="spinbutton" aria-valuemin="1" aria-valuemax="50" aria-valuenow="10" aria-describedby="bitrate-error" autocomplete="off" required><button id="bitrate-up" type="button" aria-label="Increase bitrate">+</button></div>
+        <p id="bitrate-error" class="field-error" role="alert" hidden></p>
+        <label class="check"><input id="hardware-decoding" type="checkbox"><span><span data-i18n>Use hardware video decoding</span> <small data-i18n>Decodes on your graphics hardware when it can, and on the processor when it can’t.</small></span></label>
+        <fieldset id="picture" class="choice-group" aria-describedby="picture-hint"><legend data-i18n>Picture</legend><div class="choices">
+          <label><input type="radio" name="picture" value="fit" checked><span data-i18n>Fit</span></label>
+          <label><input type="radio" name="picture" value="fill"><span data-i18n>Fill</span></label>
+          <label><input type="radio" name="picture" value="stretch"><span data-i18n>Stretch</span></label>
+        </div><p id="picture-hint" class="fine-print" data-i18n>When the window or screen is a different shape from the picture: <strong>Fit</strong> shows all of it with black bars, <strong>Fill</strong> fills the window and crops the edges, <strong>Stretch</strong> stretches it to the window. In the player, <strong>Picture fit</strong> (B unless you changed it under Controls) switches between them.</p></fieldset>
+        <label class="check"><input id="fullscreen" type="checkbox"><span><span data-i18n>Open the player in full screen</span> <small data-i18n>Otherwise it opens where you left it, at the same size. <strong>Full screen</strong> in the player bar switches during a stream.</small></span></label>
+        <label class="check"><input id="sound" type="checkbox"><span><span data-i18n>Play the PS5’s sound on this computer</span> <small data-i18n>Turn it off to hear the game only from the TV. <strong>Sound</strong> in the player bar turns it on and off during a stream.</small></span></label>
+        <label class="check"><input id="keyboard" type="checkbox"><span><span data-i18n>Type on the PS5 with this computer’s keyboard</span> <small data-i18n>When the PS5 asks for text, such as a search, a text box opens in the player. <strong>Enter</strong> sends it to the PS5; <strong>Esc</strong> switches to the PS5’s own keyboard.</small></span></label>
+        <label class="check"><input id="remote-control" type="checkbox"><span><span data-i18n>Let other apps on this computer control the player</span> <small data-i18n>For automation tools: Orbit Play’s <code>control</code> command presses the controller’s buttons while you use another app. Only your user account can send them.</small></span></label>
+        <label class="check"><input id="reconnect" type="checkbox"><span><span data-i18n>Reconnect after a network interruption</span> <small data-i18n>Up to 3 attempts. You can stop at any time.</small></span></label>
+        <label class="check"><input id="power-off" type="checkbox"><span><span data-i18n>Turn the PS5 off when I stop playing</span> <small data-i18n>After you close the player or choose Stop, Orbit Play asks the PS5 to turn off. The jailbreak has to be loaded again the next time it is turned on.</small></span></label>
+        <h3 class="dialog-heading" data-i18n>Controller feedback</h3>
+        <fieldset id="rumble" class="choice-group"><legend data-i18n>Rumble</legend><div class="choices">
+          <label><input type="radio" name="rumble" value="off"><span data-i18n>Off</span></label>
+          <label><input type="radio" name="rumble" value="weak"><span data-i18n>Weak</span></label>
+          <label><input type="radio" name="rumble" value="normal" checked><span data-i18n>Normal</span></label>
+          <label><input type="radio" name="rumble" value="strong"><span data-i18n>Strong</span></label>
+        </div></fieldset>
+        <label class="check"><input id="triggers" type="checkbox"><span><span data-i18n>Adaptive triggers</span> <small data-i18n>The game’s trigger resistance on a DualSense.</small></span></label>
+        <label class="check"><input id="haptics" type="checkbox"><span><span data-i18n>DualSense haptics over USB</span> <small data-i18n>With a USB cable, haptics play on the controller itself. Over Bluetooth they become rumble.</small></span></label>
+        <button id="save-settings" class="solid" type="submit" data-i18n>Save playback settings</button>
+        <p id="settings-feedback" class="fine-print" role="status" data-i18n>Applies to the next stream.</p>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="controls-dialog" class="screen-dialog" aria-labelledby="controls-title">
+    <form method="dialog" class="dialog-back"><button class="text-button" data-i18n>← Main menu</button></form>
+    <div class="dialog-content controls-content">
+      <img class="section-logo" src="/brand/orbit-mark.png" alt="" width="64" height="64">
+      <h2 id="controls-title" data-i18n>Controls</h2><p data-i18n>Keyboard, mouse and controller in the player. A controller works as it is; you can check it and change its buttons below.</p>
+      <form id="controls-form" novalidate>
+        <label class="check"><input id="mouse-aim" type="checkbox"><span><span data-i18n>Aim with the mouse</span> <small data-i18n>Moving the mouse moves the right stick. Click the video to start; F2 releases the mouse.</small></span></label>
+        <label for="sensitivity" data-i18n>Mouse sensitivity</label><div class="stepper"><button id="sensitivity-down" type="button" aria-label="Lower mouse sensitivity">−</button><input id="sensitivity" type="text" inputmode="numeric" role="spinbutton" aria-valuemin="1" aria-valuemax="10" autocomplete="off"><button id="sensitivity-up" type="button" aria-label="Raise mouse sensitivity">+</button></div>
+        <p id="sensitivity-error" class="field-error" role="alert" hidden></p>
+        <h3 class="dialog-heading" data-i18n>Keys</h3>
+        <p class="fine-print" data-i18n>Choose a key, then press the new key or click a mouse button on it. Each action takes up to three. F1 always opens the controls guide and F2 releases the mouse.</p>
+        <div id="keymap" class="keymap"></div>
+        <h3 class="dialog-heading" data-i18n>Controller</h3>
+        <p id="pad-status" class="fine-print" role="status" data-i18n>Looking for a controller…</p>
+        <div id="pad-live" class="pad-live" hidden>
+          <div class="pad-stick" role="img" aria-label="Left stick"><span id="pad-left"></span></div>
+          <div class="pad-stick" role="img" aria-label="Right stick"><span id="pad-right"></span></div>
+          <div class="pad-triggers"><div class="pad-bar" role="img" aria-label="Left trigger"><span id="pad-l2"></span></div><div class="pad-bar" role="img" aria-label="Right trigger"><span id="pad-r2"></span></div></div>
+          <button id="pad-rumble" class="secondary" type="button" data-i18n>Test rumble</button>
+        </div>
+        <p class="fine-print" data-i18n>Each button of your controller sends the PS5 button chosen beside it, and its row lights up while you hold it. Buttons are named by where they sit, so the list fits a DualSense, an Xbox controller and a Switch controller alike. Sticks stay as they are.</p>
+        <div id="padmap" class="keymap"></div>
+        <p id="controls-feedback" class="fine-print" role="status" aria-live="polite"></p>
+        <div class="actions"><button id="save-controls" class="solid" type="submit" data-i18n>Save controls</button><button id="reset-controls" class="text-button" type="button" data-i18n>Reset keys</button><button id="reset-pad" class="text-button" type="button" data-i18n>Reset controller buttons</button></div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="app-settings-dialog" class="screen-dialog" aria-labelledby="app-settings-title">
+    <form method="dialog" class="dialog-back"><button class="text-button" data-i18n>← Main menu</button></form>
+    <div class="dialog-content">
+      <img class="section-logo" src="/brand/orbit-mark.png" alt="" width="64" height="64">
+      <h2 id="app-settings-title" data-i18n>Settings</h2>
+      <label for="language" data-i18n>Language</label><select id="language"><option value="" data-i18n>Same as this computer</option></select>
+      <label class="check"><input id="update-check" type="checkbox"><span><span data-i18n>Check for updates</span> <small data-i18n>Once a day, Orbit Play asks GitHub for its latest version. Nothing about you or your PS5 is sent.</small></span></label>
+      <p id="settings-versions" class="fine-print"></p>
+    </div>
+  </dialog>
+  <dialog id="replace-dialog" class="review-dialog" aria-labelledby="replace-title">
+    <form method="dialog"><button class="close text-button" aria-label="Close Replace helper">✕</button></form>
+    <h2 id="replace-title" data-i18n>Replace the PS5 helper</h2>
+    <p id="replace-description"></p>
+    <p class="warning" data-i18n>Nobody should be streaming from this PS5 or pairing with it while the helper is replaced.</p>
+    <p data-i18n>If Orbit Play asks for a code afterwards, enter the trust code shown on the PS5.</p>
+    <div class="actions"><button id="confirm-replace" class="solid" data-i18n>Replace helper</button><button id="cancel-replace" class="text-button" data-i18n>Cancel</button></div>
+  </dialog>
+  <dialog id="console-dialog" class="review-dialog" aria-labelledby="console-dialog-title">
+    <form method="dialog"><button class="close text-button" aria-label="Close">✕</button></form>
+    <h2 id="console-dialog-title"></h2>
+    <p id="console-dialog-text"></p>
+    <div id="console-name-field"><label for="console-name" data-i18n>Name</label><input id="console-name" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="console-name-error"><p id="console-name-error" class="field-error" role="alert" hidden></p></div>
+    <div class="actions"><button id="confirm-console" class="solid"></button><button id="cancel-console" class="text-button" data-i18n>Cancel</button></div>
+  </dialog>
+  <dialog id="preparation-dialog" class="review-dialog" aria-labelledby="preparation-title">
+    <form method="dialog"><button class="close text-button" aria-label="Close Remote Play setup">✕</button></form>
+    <p class="tag" data-i18n>Experimental</p>
+    <h2 id="preparation-title" data-i18n>Set up Remote Play</h2><p id="preparation-user" class="user"></p>
+    <p id="preparation-description"></p><p id="identity-note" class="warning"></p><p id="preparation-detail"></p>
+    <label class="check"><input id="preparation-ack" type="checkbox"><span id="preparation-ack-text" data-i18n>I have backed up my saves and want to enable Remote Play.</span></label>
+    <div class="actions"><button id="confirm-preparation" class="solid" disabled data-i18n>Enable Remote Play</button><button id="cancel-preparation" class="text-button" data-i18n>Cancel</button></div>
+  </dialog>
+</body>
+</html>

@@ -12,12 +12,19 @@ captures/
 *.keystore
 *.jks
 
-# Python build virtualenv for nanopb
+# Python build virtualenv & native cache
 .build-venv/
 .venv/
+macos/.venv/
+.cache/
+macos/.cache/
 venv/
 __pycache__/
 *.pyc
+dist/
+macos/dist/
+macos/resources/*.elf
+macos/.state/
 
 # Rust target output for native-link
 native-link/target/

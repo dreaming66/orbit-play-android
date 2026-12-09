@@ -1,0 +1,15 @@
+{
+  "version": "v3.4.16",
+  "url": "https://github.com/Aermoss/PySDL3-Build/releases/download/v3.4.16/Darwin-ARM64-v3.4.16.zip",
+  "target": "v0.9.12b1",
+  "arch": "ARM64",
+  "system": "Darwin",
+  "files": {
+    "libSDL3_ttf.dylib": "ef174e1bf9f3775ebb0fa9f60d908b03c6acbfd2f3ecd08869331f3adce9d983",
+    "libSDL3_rtf.dylib": "e021b979f51c4ce7311f9e55a38d1cf9d97f123aeea3ae41c4511ee640e14061",
+    "libSDL3_image.dylib": "b51b8c488e4628f3ae1ab2ea3f3f798c7ebe971233e49ac2c3ded9440ce8af21",
+    "libSDL3.dylib": "59248deeaeb8a08aea4dcdbf4232e72a63aefe0dac311fea2322e06cee6189a0",
+    "libSDL3_net.dylib": "ca4f0ac226397c4d7c63f05b59f792819ff01ffcf26d7dc37d1eff428886a9c4",
+    "libSDL3_mixer.dylib": "a26ea588e656c6fbd5bcbe683689d9424f9a5e9d68557f1e4a255e24961feac9"
+  }
+}

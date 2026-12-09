@@ -1,0 +1,147 @@
+diff --git a/lib/include/chiaki/session.h b/lib/include/chiaki/session.h
+index e90ecea4..6ce185b8 100644
+--- a/lib/include/chiaki/session.h
++++ b/lib/include/chiaki/session.h
+@@ -89,6 +89,8 @@ typedef struct chiaki_connect_info_t
+ 	uint8_t psn_account_id[CHIAKI_PSN_ACCOUNT_ID_SIZE];
+ 	double packet_loss_max;
+ 	bool enable_idr_on_fec_failure;
++	uint32_t mtu_max;
++	uint32_t av_reorder_timeout_us;
+ } ChiakiConnectInfo;
+ 
+ 
+@@ -227,6 +229,8 @@ typedef struct chiaki_session_t
+ 		bool enable_dualsense;
+ 		uint8_t psn_account_id[CHIAKI_PSN_ACCOUNT_ID_SIZE];
+ 		bool enable_idr_on_fec_failure;
++		uint32_t mtu_max;
++		uint32_t av_reorder_timeout_us;
+ 	} connect_info;
+ 
+ 	ChiakiTarget target;
+diff --git a/lib/include/chiaki/takion.h b/lib/include/chiaki/takion.h
+index 16bad782..f421115c 100644
+--- a/lib/include/chiaki/takion.h
++++ b/lib/include/chiaki/takion.h
+@@ -117,6 +117,7 @@ typedef struct chiaki_takion_connect_info_t
+ 	bool enable_dualsense;
+ 	uint8_t protocol_version;
+ 	bool close_socket; // close socket when finishing takion
++	uint32_t av_reorder_timeout_us;
+ } ChiakiTakionConnectInfo;
+ 
+ 
+@@ -181,6 +182,7 @@ typedef struct chiaki_takion_t
+ 	ChiakiKeyState key_state;
+ 
+ 	bool enable_dualsense;
++	int64_t av_reorder_timeout_us;
+ } ChiakiTakion;
+ 
+ 
+diff --git a/lib/src/senkusha.c b/lib/src/senkusha.c
+index 05b45178..9b4f0a8a 100644
+--- a/lib/src/senkusha.c
++++ b/lib/src/senkusha.c
+@@ -156,6 +156,7 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_senkusha_run(ChiakiSenkusha *senkusha, uint
+ 	takion_info.disable_audio_video = false;
+ 	takion_info.enable_dualsense = session->connect_info.enable_dualsense;
+ 	takion_info.protocol_version = 7;
++	takion_info.av_reorder_timeout_us = 0;
+ 
+ 	takion_info.cb = senkusha_takion_cb;
+ 	takion_info.cb_user = senkusha;
+@@ -262,14 +263,17 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_senkusha_run(ChiakiSenkusha *senkusha, uint
+ 	if(mtu_timeout_ms > 500)
+ 		mtu_timeout_ms = 500;
+ 
+-	err = senkusha_run_mtu_in_test(senkusha, 576, 1454, 3, mtu_timeout_ms, mtu_in);
++	uint32_t mtu_max = (senkusha->session->connect_info.mtu_max >= 576 && senkusha->session->connect_info.mtu_max < 1454)
++		? senkusha->session->connect_info.mtu_max : 1454;
++
++	err = senkusha_run_mtu_in_test(senkusha, 576, mtu_max, 3, mtu_timeout_ms, mtu_in);
+ 	if(err != CHIAKI_ERR_SUCCESS)
+ 	{
+ 		CHIAKI_LOGE(senkusha->log, "Senkusha MTU in test failed");
+ 		goto disconnect;
+ 	}
+ 
+-	err = senkusha_run_mtu_out_test(senkusha, *mtu_in, 576, 1454, 3, mtu_timeout_ms, mtu_out);
++	err = senkusha_run_mtu_out_test(senkusha, *mtu_in, 576, mtu_max, 3, mtu_timeout_ms, mtu_out);
+ 	if(err != CHIAKI_ERR_SUCCESS)
+ 	{
+ 		CHIAKI_LOGE(senkusha->log, "Senkusha MTU out test failed");
+diff --git a/lib/src/session.c b/lib/src/session.c
+index 41c6bbf0..6767c4d1 100644
+--- a/lib/src/session.c
++++ b/lib/src/session.c
+@@ -264,6 +264,10 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_session_init(ChiakiSession *session, Chiaki
+ 	session->connect_info.enable_keyboard = connect_info->enable_keyboard;
+ 	session->connect_info.enable_dualsense = connect_info->enable_dualsense;
+ 	session->connect_info.enable_idr_on_fec_failure = connect_info->enable_idr_on_fec_failure;
++	bool orbit_link = connect_info->host && (strcmp(connect_info->host, "127.0.0.1") == 0 || strcmp(connect_info->host, "::1") == 0);
++	session->connect_info.mtu_max = connect_info->mtu_max > 0 ? connect_info->mtu_max : (orbit_link ? 1180 : 0);
++	session->connect_info.av_reorder_timeout_us = connect_info->av_reorder_timeout_us > 0
++		? connect_info->av_reorder_timeout_us : (orbit_link ? 36000 : 0);
+ 
+ 	return CHIAKI_ERR_SUCCESS;
+ 
+@@ -638,9 +642,11 @@ ctrl_failed:
+ 		QUIT(quit_ctrl);
+ 	else
+ 	{
++		uint32_t fallback_mtu = (session->connect_info.mtu_max >= 576 && session->connect_info.mtu_max < 1454)
++			? session->connect_info.mtu_max : 1454;
+ 		CHIAKI_LOGE(session->log, "Senkusha failed, but we still try to connect with fallback values");
+-		session->mtu_in = 1454;
+-		session->mtu_out = 1454;
++		session->mtu_in = fallback_mtu;
++		session->mtu_out = fallback_mtu;
+ 		session->rtt_us = 1000;
+ 		session->dontfrag = false;
+ 	}
+diff --git a/lib/src/streamconnection.c b/lib/src/streamconnection.c
+index afa1a60a..c4570cf6 100644
+--- a/lib/src/streamconnection.c
++++ b/lib/src/streamconnection.c
+@@ -166,6 +166,7 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_stream_connection_run(ChiakiStreamConnectio
+ 	takion_info.enable_crypt = true;
+ 	takion_info.enable_dualsense = session->connect_info.enable_dualsense;
+ 	takion_info.protocol_version = chiaki_target_is_ps5(session->target) ? 12 : 9;
++	takion_info.av_reorder_timeout_us = session->connect_info.av_reorder_timeout_us;
+ 
+ 	takion_info.cb = stream_connection_takion_cb;
+ 	takion_info.cb_user = stream_connection;
+diff --git a/lib/src/takion.c b/lib/src/takion.c
+index 38f9f5df..fa671040 100644
+--- a/lib/src/takion.c
++++ b/lib/src/takion.c
+@@ -237,6 +237,9 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
+ 	takion->postponed_packets_size = 0;
+ 	takion->postponed_packets_count = 0;
+ 	takion->enable_dualsense = info->enable_dualsense;
++	takion->av_reorder_timeout_us = info->av_reorder_timeout_us > 0
++		? (int64_t)info->av_reorder_timeout_us
++		: TAKION_AV_REORDER_TIMEOUT_US;
+ 
+ 	CHIAKI_LOGI(takion->log, "Takion connecting (version %u)", (unsigned int)info->protocol_version);
+ 	bool mac_dontfrag = true;
+@@ -996,7 +999,7 @@ static void takion_av_queue_flush_with_timeout(ChiakiTakion *takion, ChiakiReord
+ 			break;
+ 		}
+ 
+-		if(now - *head_wait_start_us <= TAKION_AV_REORDER_TIMEOUT_US)
++		if(now - *head_wait_start_us <= takion->av_reorder_timeout_us)
+ 			break;
+ 
+ 		// Timeout exceeded: skip directly to the first buffered packet so startup
+@@ -1046,7 +1049,7 @@ static uint64_t takion_av_queues_next_timeout_ms(ChiakiTakion *takion)
+ 		if(head_wait_start_us == 0)
+ 			continue;
+ 
+-		int64_t remaining_us = TAKION_AV_REORDER_TIMEOUT_US - (now - head_wait_start_us);
++		int64_t remaining_us = takion->av_reorder_timeout_us - (now - head_wait_start_us);
+ 		if(remaining_us <= 0)
+ 			return 0;
+ 

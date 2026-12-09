@@ -1,0 +1,15 @@
+{
+  "version": "v3.4.16",
+  "url": "https://github.com/Aermoss/PySDL3-Build/releases/download/v3.4.16/Linux-ARM64-v3.4.16.zip",
+  "target": "v0.9.12b1",
+  "arch": "ARM64",
+  "system": "Linux",
+  "files": {
+    "libSDL3_rtf.so": "b2e2058f33af12cd28851e9d5fd0c40969376ccf19c199ba8332435b9f8f76ee",
+    "libSDL3_image.so": "42588697144dc3c41cc055723150541471c8a39532a25dc93e44214d3227d302",
+    "libSDL3_ttf.so": "70ae936bb35e1a8d00cae93b8e35e97198693092ba5462094877a901b8ecda47",
+    "libSDL3_mixer.so": "1f122c56c750946ef12d282f142ae2eb0c85b49a98245c1279c89b7b09aa4c0a",
+    "libSDL3.so": "c0adbd59e3f4ee5274b24c1b53323b757b174418befbbe253842fc39a0051c00",
+    "libSDL3_net.so": "4f51e6680c976f8b01503ded102c1da5746b3723691b75105d8c8b4aa2555bdf"
+  }
+}

@@ -1,0 +1,750 @@
+{
+  "platform": "windows-x64",
+  "engine": {
+    "name": "chiaki-py",
+    "version": "0.3.3+orbitplay.3",
+    "licence": "AGPL-3.0-only",
+    "origin": "engine",
+    "files": [],
+    "source": [
+      {
+        "repository": "https://github.com/Rothen/chiaki-py",
+        "commit": "ddb263a7e720166f5e34601fb0a67bdd748ca285"
+      },
+      {
+        "repository": "https://github.com/streetpea/chiaki-ng",
+        "commit": "0c4a45df0cae2af2ba2daef84e881850b07038a3",
+        "path": "libs/chiaki-ng"
+      },
+      {
+        "repository": "https://github.com/pybind/pybind11",
+        "commit": "f5fbe867d2d26e4a0a9177a51f6e568868ad3dc8",
+        "path": "deps/pybind11"
+      },
+      {
+        "repository": "https://github.com/streetpea/cpp-steam-tools",
+        "commit": "d36565f8eaca113efd454efe714126cd77a01512",
+        "path": "libs/chiaki-ng/third-party/cpp-steam-tools"
+      },
+      {
+        "repository": "https://github.com/curl/curl",
+        "commit": "b1ef0e1a01c0bb6ee5367bd9c186a603bde3615a",
+        "path": "libs/chiaki-ng/third-party/curl"
+      },
+      {
+        "repository": "https://github.com/streetpea/gf-complete",
+        "commit": "fa54a4670a5705c84abf6c24b92b0cd479625478",
+        "path": "libs/chiaki-ng/third-party/gf-complete"
+      },
+      {
+        "repository": "https://github.com/streetpea/jerasure",
+        "commit": "505ccb4bc69eee8d7ea40a6089a056b99671134f",
+        "path": "libs/chiaki-ng/third-party/jerasure"
+      },
+      {
+        "repository": "https://github.com/nanopb/nanopb",
+        "commit": "cad3c18ef15a663e30e3e43e3a752b66378adec1",
+        "path": "libs/chiaki-ng/third-party/nanopb"
+      },
+      {
+        "patch": "app/patches/chiaki-py-0.3.3-orbitplay.patch",
+        "sha256": "94750a4bd99f424514269f9306c06127404b58257a63da830096a6c54d81cfa1"
+      }
+    ]
+  },
+  "native": [
+    {
+      "name": "abseil",
+      "version": "20260107.1#3",
+      "licence": "Apache-2.0",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/abseil/abseil-cpp/archive/20260107.1.tar.gz",
+          "sha512": "f5012885d6b6844a9cf5ed92ad5468b8757db33dfe1364bfb232fff928e06c550c7eb4557f45186a8ac4d18b178df9be267681abab4a6de40823b574afbe9960"
+        },
+        {
+          "vcpkg_port": "abseil",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "version": "8.1.3",
+      "licence": "LGPL-2.1-or-later",
+      "origin": "pinned",
+      "files": [
+        "avcodec-62-d8396e27d34b890f00f6734d85e91c3e.dll",
+        "avutil-60-29872f81dbeeef1cc2bf80430caef384.dll",
+        "swscale-9-4c3255b9f027993feb69c6813e1e6f75.dll"
+      ],
+      "source": [
+        {
+          "url": "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz",
+          "sha256": "7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3"
+        }
+      ]
+    },
+    {
+      "name": "fftw3",
+      "version": "3.3.11",
+      "licence": "GPL-2.0-or-later",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://www.fftw.org/fftw-3.3.11.tar.gz",
+          "sha512": "ca1bf80490dc6955a0ab49b1af05d6658c2ecc0968b3bde5b4af22271e47d30cd38f6f8347e8e6124091b6a17717447942bee95f94ca29574ba71c4d167af351"
+        },
+        {
+          "vcpkg_port": "fftw3",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "fmt",
+      "version": "12.2.0#1",
+      "licence": "MIT",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "fmt-8ecb58a3e6f7cd7234bc0fbe189b8391.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/fmtlib/fmt/commit/588b3a0f8f6a8bcf2a959cae882d5b2703e86737.patch?full_index=1",
+          "sha512": "afda8fdfcdcb4b0dd5df4d4dae96a57a85fb9c4b65d0b49d51258f0913d4aed93ed146ebf96ed7b277490b1dde6c7117f43332013071441a96c3147520de8368"
+        },
+        {
+          "url": "https://github.com/fmtlib/fmt/archive/12.2.0.tar.gz",
+          "sha512": "5ac2ba0f54a484999ed5407d82b77aad170cea49a267decd2c0eedadf3b14413e2a83fcc8e9ca9c16640595e019b8636e160f72314d8be50653324e82ac745eb"
+        },
+        {
+          "vcpkg_port": "fmt",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "glslang",
+      "version": "16.4.0",
+      "licence": "BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 AND GPL-3.0-or-later WITH Bison-exception-2.2",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/KhronosGroup/glslang/archive/16.4.0.tar.gz",
+          "sha512": "ef01dc652e5e6c4406cadf7de4b225c983fa9e3f0b74716844b8107b8ee87d1b80c1a039c47679302ce2244d4c44718e00b23429482bd1b51a3b29a6059358ca"
+        },
+        {
+          "vcpkg_port": "glslang",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "hidapi",
+      "version": "0.15.0#1",
+      "licence": "BSD-3-Clause-Clear",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/libusb/hidapi/archive/hidapi-0.15.0.tar.gz",
+          "sha512": "a4ddd13a80a84956872fa52aa861b40e4959f301d8d91afe0feaf9dbd87394561e1fdd20cbf8cf47200845f80a8db8a934bc2e3025fe6f16435e37c17621e7b6"
+        },
+        {
+          "vcpkg_port": "hidapi",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "json-c",
+      "version": "0.19-20260627",
+      "licence": "MIT",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "json-c-1ba8464c151111b6164c6d378399e1b6.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/json-c/json-c/archive/json-c-0.19-20260627.tar.gz",
+          "sha512": "3be9058351acb3d9a66c7ae850391ebaa80472b42ee3f013f8b655743eb41b55513e0546c6798399af98ed049b80d11c93286ea3f5af26dc5f199905a28c4db1"
+        },
+        {
+          "vcpkg_port": "json-c",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "lcms",
+      "version": "2.19.1#1",
+      "licence": "MIT",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/mm2/Little-CMS/archive/lcms2.19.1.tar.gz",
+          "sha512": "1b2781ed8898e65f15be17cf0130a1500ec0bf5ca5159f871dff5692e387747be9526feef0bc7c370200656fc0aabe3036746041285a3978e90adec200d685f2"
+        },
+        {
+          "vcpkg_port": "lcms",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "libevent",
+      "version": "2.1.12+20230128#1",
+      "licence": "BSD-3-Clause",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "event_core-271c4886a82f9f67cafdc9448cabf661.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/libevent/libevent/archive/4d85d28acdbb83bb60e500e9345bab757b64d6d1.tar.gz",
+          "sha512": "d03daf8e2277e8b9d67e0028d05566c8972a706e53dcb6593f8f92942ff9ce814970418a10d4c37e68228ec153f8fbc7d764a7ff92e2872277a92039380cbbe9"
+        },
+        {
+          "vcpkg_port": "libevent",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "libplacebo",
+      "version": "7.349.0",
+      "licence": "LGPL-2.1-or-later",
+      "origin": "engine-build",
+      "files": [
+        "libplacebo-349-b796243c04b9c11aed17aa0dfbd876cb.dll"
+      ],
+      "source": [
+        {
+          "repository": "https://github.com/haasn/libplacebo",
+          "tag": "v7.349.0"
+        }
+      ]
+    },
+    {
+      "name": "libssh2",
+      "version": "1.11.1#3",
+      "licence": "BSD-3-Clause",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "libssh2-45543bf8e9092386cf3fd1fdd00d7fda.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/libssh2/libssh2/archive/libssh2-1.11.1.tar.gz",
+          "sha512": "616efcd7f5c1fb1046104ebce70549e4756e2a55150efa2df5bb7123051d3bf336023cedcbfe932cd7c690a0b4d1f1a93c760ea39f1dba50c2b06d0945dca958"
+        },
+        {
+          "vcpkg_port": "libssh2",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "miniupnpc",
+      "version": "2.3.2",
+      "licence": "BSD-3-Clause",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "miniupnpc-bde2a02668241042df926712e4c93277.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/miniupnp/miniupnp/archive/miniupnpc_2_3_2.tar.gz",
+          "sha512": "f8c79d2fb19de0ec3d053200320abf2ce3f7552b04f8f3f0b175577ee93e6c0bfb5c18a863197216436ebe9d44dd429fba407e0da83a1270dd3d46b380ac6ee1"
+        },
+        {
+          "vcpkg_port": "miniupnpc",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "msvc-runtime",
+      "version": "Visual Studio 2022",
+      "origin": "microsoft",
+      "files": [
+        "msvcp140-0fa7eb792d3fbcf2233e4ea47e9144b9.dll"
+      ],
+      "licence": "LicenseRef-Microsoft-Visual-C-Redistributable",
+      "source": []
+    },
+    {
+      "name": "openssl",
+      "version": "3.6.3",
+      "licence": "Apache-2.0",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "libcrypto-3-x64-bfc96bbbb25314ebaaa8679e88248d9d.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/openssl/openssl/archive/openssl-3.6.3.tar.gz",
+          "sha512": "a89c08101fa1d7e3c09b14f4a90d450bcf336a4f6a3e6e4ea990e4deddcd9ce250472f9114438fd134ff4b47fe93dd47232308567088b2b1c0b2eb50e3b56bdf"
+        },
+        {
+          "vcpkg_port": "openssl",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "opus",
+      "version": "1.5.2#1",
+      "licence": "BSD-3-Clause",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "opus-e68e8cf32ee405a74e0a496498a61f09.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/xiph/opus/archive/v1.5.2.tar.gz",
+          "sha512": "4ffefd9c035671024f9720c5129bfe395dea04f0d6b730041c2804e89b1db6e4d19633ad1ae58855afc355034233537361e707f26dc53adac916554830038fab"
+        },
+        {
+          "vcpkg_port": "opus",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "protobuf",
+      "version": "6.33.4#2",
+      "licence": "BSD-3-Clause",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/protocolbuffers/protobuf/archive/v33.4.tar.gz",
+          "sha512": "540059a93721447cf4723bcca06e91c43a4399cb366c05bf84e9d8e2c439f3107ba17803f9d912549b54c471f2dcc4c9fc834145ec441dff31ca24f9a3543aa9"
+        },
+        {
+          "vcpkg_port": "protobuf",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "sdl2",
+      "version": "2.32.10#1",
+      "licence": "Zlib",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "SDL2-2976cc12978aa5c9eca57e3b7d627fa9.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/libsdl-org/SDL/archive/release-2.32.10.tar.gz",
+          "sha512": "d5622d6bb7266f7942a7b8ad43e8a22524893bf0c2ea1af91204838d9b78d32768843f6faa248757427b8404b8c6443776d4afa6b672cd8571a4e0c03a829383"
+        },
+        {
+          "vcpkg_port": "sdl2",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "shaderc",
+      "version": "2026.2",
+      "licence": "Apache-2.0",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/google/shaderc/archive/v2026.2.tar.gz",
+          "sha512": "733f85a83db4b71814c7f251c44e6010b485ed03d7e2389db5c14f8426942bebf6c95a35e5eaef80e51c29f8efa28cc0577226344630a427553200c6a87349ec"
+        },
+        {
+          "vcpkg_port": "shaderc",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "speexdsp",
+      "version": "1.2.1#1",
+      "licence": "BSD-3-Clause",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "http://downloads.xiph.org/releases/speex/speexdsp-1.2.1.tar.gz",
+          "sha512": "41b5f37b48db5cb8c5a0f6437a4a8266d2627a5b7c1088de8549fe0bf0bb3105b7df8024fe207eef194096e0726ea73e2b53e0a4293d8db8e133baa0f8a3bad3"
+        },
+        {
+          "vcpkg_port": "speexdsp",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "spirv-headers",
+      "version": "1.4.350.1",
+      "licence": "MIT",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/KhronosGroup/SPIRV-Headers/archive/vulkan-sdk-1.4.350.1.tar.gz",
+          "sha512": "789fb10aa0c3a08934a6067dab1da09e93880e7c75575bf6054dc51df35416feb5daff73c7a3faf1681a2b33275315e44ef3665617fe75cdd18b991a8b7e9991"
+        },
+        {
+          "vcpkg_port": "spirv-headers",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "spirv-tools",
+      "version": "1.4.350.1",
+      "licence": "Apache-2.0",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/KhronosGroup/SPIRV-Tools/archive/vulkan-sdk-1.4.350.1.tar.gz",
+          "sha512": "97732eccca2292e80c1c2ca3d1a24fdd89ec342a4c312cb06949b29033c70b4ac3abc1551d8dacafe843e3719e4e160d4dd153195f7483584f40a646ecb74905"
+        },
+        {
+          "vcpkg_port": "spirv-tools",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "utf8-range",
+      "version": "6.33.4",
+      "licence": "MIT",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/protocolbuffers/protobuf/archive/v33.4.tar.gz",
+          "sha512": "540059a93721447cf4723bcca06e91c43a4399cb366c05bf84e9d8e2c439f3107ba17803f9d912549b54c471f2dcc4c9fc834145ec441dff31ca24f9a3543aa9"
+        },
+        {
+          "vcpkg_port": "utf8-range",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "vulkan",
+      "version": "2023-12-17",
+      "licence": "NONE (vcpkg meta-port without code of its own)",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "vcpkg_port": "vulkan",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "vulkan-headers",
+      "version": "1.4.350.1",
+      "licence": "(Apache-2.0 OR MIT)",
+      "origin": "vcpkg",
+      "linkage": "static",
+      "files": [],
+      "source": [
+        {
+          "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/vulkan-sdk-1.4.350.1.tar.gz",
+          "sha512": "eee702ee5ff447986901e44989d96a5e38f7ef7f67e2015c8db6280251cb23b69cb9e1a0568b0a43dc3df820685079ed31998a1dc4704f5649768e26db5147b1"
+        },
+        {
+          "vcpkg_port": "vulkan-headers",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "vulkan-loader",
+      "version": "1.4.350.1",
+      "licence": "Apache-2.0",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "vulkan-1-81389fe0870e7d92248518213531a4ba.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/KhronosGroup/Vulkan-Loader/archive/vulkan-sdk-1.4.350.1.tar.gz",
+          "sha512": "158602f1527392280744404bdeb80961ab972c076f9a99d5e35ba2ab37b96bd9c8d96041b93763787ec21a8a5b2587e4d40236afa6c4a0bc23255e9b3426ef31"
+        },
+        {
+          "vcpkg_port": "vulkan-loader",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    },
+    {
+      "name": "zlib",
+      "version": "1.3.2#1",
+      "licence": "Zlib",
+      "origin": "vcpkg",
+      "linkage": "shared",
+      "files": [
+        "z-d18e72fc147e3a90413acba852638064.dll"
+      ],
+      "source": [
+        {
+          "url": "https://github.com/madler/zlib/archive/v1.3.2.tar.gz",
+          "sha512": "16fea4df307a68cf0035858abe2fd550250618a97590e202037acd18a666f57afc10f8836cbbd472d54a0e76539d0e558cb26f059d53de52ff90634bbf4f47d4"
+        },
+        {
+          "vcpkg_port": "zlib",
+          "vcpkg": "2026.07.29"
+        }
+      ]
+    }
+  ],
+  "python": [
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "licence": "PSF-2.0"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5",
+      "licence": "Apache-2.0 AND MIT"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "licence": "Apache 2.0"
+    },
+    {
+      "name": "altgraph",
+      "version": "0.17.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.19",
+      "licence": "MPL-2.0"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "licence": "MIT-0"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "licence": "MIT"
+    },
+    {
+      "name": "chiaki-py",
+      "version": "0.3.3+orbitplay.3",
+      "licence": "AGPL-3.0-only"
+    },
+    {
+      "name": "dualsense-py",
+      "version": "0.4.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "hidapi_py",
+      "version": "0.2.0",
+      "licence": "MIT License"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "licence": "BSD-3-Clause"
+    },
+    {
+      "name": "macholib",
+      "version": "1.16.4",
+      "licence": "MIT"
+    },
+    {
+      "name": "miniaudio",
+      "version": "1.71",
+      "licence": "MIT"
+    },
+    {
+      "name": "multidict",
+      "version": "7.1.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.3",
+      "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "licence": "Apache-2.0 OR BSD-2-Clause"
+    },
+    {
+      "name": "pefile",
+      "version": "2024.8.26",
+      "licence": "MIT"
+    },
+    {
+      "name": "pip",
+      "version": "26.2.1",
+      "licence": "MIT"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.11",
+      "licence": "BSD-3-Clause"
+    },
+    {
+      "name": "pycryptodomex",
+      "version": "3.23.0",
+      "licence": "BSD, Public Domain"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.13.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.46.5",
+      "licence": "MIT"
+    },
+    {
+      "name": "pyinstaller",
+      "version": "6.22.3",
+      "licence": "GPLv2-or-later with a special exception which allows to use PyInstaller to build and distribute non-free programs (inclu"
+    },
+    {
+      "name": "pyinstaller-hooks-contrib",
+      "version": "2026.8",
+      "licence": "Apache Software License; GNU General Public License v2 (GPLv2)"
+    },
+    {
+      "name": "PyOpenGL",
+      "version": "3.1.10",
+      "licence": "BSD License"
+    },
+    {
+      "name": "PyQt6",
+      "version": "6.11.0",
+      "licence": "GPL-3.0-only"
+    },
+    {
+      "name": "PyQt6-Qt6",
+      "version": "6.11.2",
+      "licence": "LGPL v3"
+    },
+    {
+      "name": "PyQt6-WebEngine",
+      "version": "6.11.0",
+      "licence": "GPL-3.0-only"
+    },
+    {
+      "name": "PyQt6-WebEngine-Qt6",
+      "version": "6.11.2",
+      "licence": "LGPL v3"
+    },
+    {
+      "name": "PyQt6_sip",
+      "version": "13.13.0",
+      "licence": "BSD-2-Clause"
+    },
+    {
+      "name": "PySDL3",
+      "version": "0.9.12b1",
+      "licence": "MIT"
+    },
+    {
+      "name": "pywin32-ctypes",
+      "version": "0.2.3",
+      "licence": "BSD-3-Clause"
+    },
+    {
+      "name": "reactivex",
+      "version": "5.1.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "setuptools",
+      "version": "84.0.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.4",
+      "licence": "MIT"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "licence": "PSF-2.0"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "licence": "MIT"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1",
+      "licence": "Apache-2.0"
+    }
+  ]
+}
