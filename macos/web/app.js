@@ -134,9 +134,10 @@ function fieldError(id, message='') {
   return !message;
 }
 for(const id of ['host','code','bitrate','passcode','sensitivity','away-code','anywhere-trust','console-name']) $(id).addEventListener('input',()=>fieldError(id));
-function choice(id) { return $(id).querySelector('input:checked').value; }
+function choice(id) { const el = $(id); const checked = el && el.querySelector('input:checked'); return checked ? checked.value : ''; }
 function setChoice(id,value) {
-  $(id).querySelectorAll('input').forEach(input=>{input.checked=input.value===String(value);});
+  const el = $(id);
+  if (el) el.querySelectorAll('input').forEach(input=>{input.checked=input.value===String(value);});
 }
 function syncBitrate() {
   const value=Number($('bitrate').value);
@@ -211,7 +212,7 @@ function render(next) {
   $('settings-versions').textContent=t('App {app} · PS5 helper {helper}',{app:state.version || '—',helper:state.helper_version || t('not verified')})+(state.firmware ? ' · '+t('PS5 firmware {firmware}',{firmware:state.firmware}) : '');
   const settings = state.settings || {resolution:720,fps:60,bitrate:10000,show_hud:true,theme:'system'};
   applyTheme(settings.theme || 'system');
-  setChoice('theme',settings.theme || 'system');
+  setChoice('theme-choice',settings.theme || 'system');
   $('app-show-hud').checked=settings.show_hud!==false;
   const summaryText=settings.resolution+'p · '+settings.fps+' fps · '+settings.bitrate/1000+' Mbps'+(settings.codec==='hevc_hdr'?' · HEVC HDR':settings.codec==='hevc'?' · HEVC':'');
   $('playback-summary').textContent=summaryText;
@@ -563,7 +564,7 @@ $('theme-toggle').addEventListener('click',()=>{
   act('settings',{theme:mode});
 });
 $('theme-choice').addEventListener('change',()=>{
-  const nextTheme=choice('theme') || 'system';
+  const nextTheme=choice('theme-choice') || 'system';
   applyTheme(nextTheme);
   act('settings',{theme:nextTheme});
 });
