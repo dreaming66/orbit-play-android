@@ -840,5 +840,13 @@
   "Controller & touch": "手柄与触控",
   "Stream profile applies on next connection": "分辨率、帧率与编码将在下次开启串流时生效",
   "Collapse toolbar": "收起菜单",
-  "latency": "延迟"
+  "latency": "延迟",
+  "Appearance": "外观主题",
+  "Theme mode": "主题模式",
+  "Follow system": "跟随系统",
+  "Light": "浅色",
+  "Dark": "深色",
+  "Host & System": "主机与系统",
+  "Wake": "唤醒",
+  "Tap to configure video quality": "点击调整分辨率与码率"
 }

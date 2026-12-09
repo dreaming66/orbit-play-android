@@ -2,23 +2,23 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="#263350" />
+            <solid android:color="@color/orbit_btn_sec_pressed" />
             <stroke android:width="1dp" android:color="@color/bitpress_yellow" />
-            <corners android:radius="12dp" />
+            <corners android:radius="14dp" />
         </shape>
     </item>
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#23304A" />
+            <solid android:color="@color/orbit_btn_sec_pressed" />
             <stroke android:width="1.5dp" android:color="@color/bitpress_yellow" />
-            <corners android:radius="12dp" />
+            <corners android:radius="14dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#1D273D" />
-            <stroke android:width="1dp" android:color="#334366" />
-            <corners android:radius="12dp" />
+            <solid android:color="@color/orbit_btn_sec_fill" />
+            <stroke android:width="1dp" android:color="@color/bitpress_line" />
+            <corners android:radius="14dp" />
         </shape>
     </item>
 </selector>

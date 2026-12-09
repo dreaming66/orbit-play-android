@@ -22,11 +22,12 @@ import kotlinx.coroutines.launch
 
 object ConsoleSetupDialog {
 
-    fun show(
+    fun buildView(
         context: Context,
         service: OrbitService,
-        scope: CoroutineScope
-    ) {
+        scope: CoroutineScope,
+        activateDiscovery: Boolean = true
+    ): Pair<LinearLayout, kotlinx.coroutines.Job> {
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
         // Status & Error banner
@@ -374,7 +375,9 @@ object ConsoleSetupDialog {
             }
         }
 
-        service.discoveryManager.active = true
+        if (activateDiscovery) {
+            service.discoveryManager.active = true
+        }
 
         val uiJob = scope.launch {
             combine(service.uiState, service.discoveryManager.discoveredHosts) { st, disc -> st to disc }
@@ -509,6 +512,15 @@ object ConsoleSetupDialog {
                 }
         }
 
+        return root to uiJob
+    }
+
+    fun show(
+        context: Context,
+        service: OrbitService,
+        scope: CoroutineScope
+    ) {
+        val (root, uiJob) = buildView(context, service, scope)
         val dlg = UiHelper.showDialog(context, tr("Console setup"), root) {
             service.discoveryManager.active = false
             uiJob.cancel()

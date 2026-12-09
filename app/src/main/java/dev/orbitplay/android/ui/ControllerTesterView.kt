@@ -46,7 +46,7 @@ class ControllerTesterView @JvmOverloads constructor(
         typeface = UiHelper.font(context)
     }
     private val darkLabelPaint = Paint(labelPaint).apply {
-        color = UiHelper.BG
+        color = Color.WHITE
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

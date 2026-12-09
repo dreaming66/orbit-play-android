@@ -47,6 +47,16 @@ enum class StreamCodec(val id: String, val chiakiCodec: Codec) {
     }
 }
 
+enum class ThemeMode(val id: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun fromId(id: String?): ThemeMode = entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
 data class PlaybackSettings(
     val resolution: Int = 720,
     val fps: Int = 60,
@@ -66,6 +76,7 @@ data class PlaybackSettings(
     val enableIdrOnFecFailure: Boolean = true,
     val packetLossMax: Double = 0.05,
     val showHud: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val onScreenControls: Boolean = false,
     val touchpadOnly: Boolean = false,
     val motionEnabled: Boolean = true,

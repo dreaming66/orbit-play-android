@@ -1,6 +1,7 @@
 package dev.orbitplay.android
 
 import dev.orbitplay.android.data.PlaybackSettings
+import dev.orbitplay.android.data.ThemeMode
 import dev.orbitplay.android.lib.VideoFPSPreset
 import dev.orbitplay.android.lib.VideoResolutionPreset
 import org.junit.Assert.assertEquals
@@ -30,5 +31,8 @@ class PlaybackSettingsTest {
         assertEquals(VideoResolutionPreset.RES_720P, defaults.resolutionPreset())
         assertEquals(VideoFPSPreset.FPS_60, defaults.fpsPreset())
         assertTrue(defaults.showHud)
+        assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
+        assertEquals(ThemeMode.LIGHT, ThemeMode.fromId("light"))
+        assertEquals(ThemeMode.DARK, ThemeMode.fromId("dark"))
     }
 }

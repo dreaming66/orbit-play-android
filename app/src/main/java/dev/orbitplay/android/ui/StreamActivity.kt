@@ -127,18 +127,16 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
                 route
             )
 
-            topLeftHudText.text = "%.1f FPS · %s %dms · %s %.1f%%".format(
+            topLeftHudText.text = "%.1f FPS · %dms · %.1f%%".format(
                 vs.fps,
-                tr("latency"),
                 totalLatencyMs,
-                tr("loss"),
                 lossPct
             )
             topLeftHudText.setTextColor(
                 when {
-                    lossPct >= 5.0 -> UiHelper.ERROR
-                    lossPct >= 1.0 -> UiHelper.AMBER
-                    else -> Color.argb(235, 226, 232, 240)
+                    lossPct >= 5.0 -> Color.argb(230, 251, 113, 133)
+                    lossPct >= 1.0 -> Color.argb(230, 251, 191, 36)
+                    else -> Color.argb(205, 255, 255, 255)
                 }
             )
             applyHudVisibility()
@@ -235,13 +233,14 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
             )
         )
 
-        // Top-Left Translucent Performance HUD
-        topLeftHudText = UiHelper.monoText(this, "0.0 FPS · ${tr("latency")} --ms · ${tr("loss")} 0.0%", muted = false, sizeSp = 11f).apply {
-            background = ContextCompat.getDrawable(this@StreamActivity, R.drawable.orbit_hud_glass)
-            alpha = 0.85f
-            val ph = UiHelper.dp(this@StreamActivity, 10)
-            val pv = UiHelper.dp(this@StreamActivity, 5)
-            setPadding(ph, pv, ph, pv)
+        // Top-Left Corner Text-Only Translucent HUD (no window/box)
+        topLeftHudText = UiHelper.monoText(this, "0.0 FPS · --ms · 0.0%", muted = false, sizeSp = 9.5f).apply {
+            setTextColor(Color.argb(205, 255, 255, 255))
+            setShadowLayer(4f, 1f, 1f, Color.argb(210, 0, 0, 0))
+            background = null
+            alpha = 0.80f
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
             isClickable = false
             isFocusable = false
         }
@@ -252,12 +251,13 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP or Gravity.START
             ).apply {
-                topMargin = UiHelper.dp(this@StreamActivity, 10)
-                marginStart = UiHelper.dp(this@StreamActivity, 12)
+                topMargin = UiHelper.dp(this@StreamActivity, 3)
+                marginStart = UiHelper.dp(this@StreamActivity, 6)
             }
         )
 
         statusBanner = UiHelper.bodyText(this, tr("Connecting to console…"), muted = false, sizeSp = 13.5f).apply {
+            setTextColor(Color.parseColor("#F8FAFC"))
             background = GradientDrawable().apply {
                 cornerRadius = UiHelper.dp(this@StreamActivity, 12).toFloat()
                 setColor(Color.argb(210, 15, 22, 38))
@@ -291,6 +291,7 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
 
         statsText = UiHelper.monoText(this, "0.0 fps", muted = false, sizeSp = 11f).apply {
+            setTextColor(Color.parseColor("#E2E8F0"))
             setPadding(UiHelper.dp(this@StreamActivity, 4), 0, UiHelper.dp(this@StreamActivity, 8), 0)
         }
         hudOverlay.addView(statsText)
@@ -334,6 +335,7 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
         // Subtle handle pill when top menu is collapsed
         menuHandleBtn = UiHelper.monoText(this, "☰", muted = false, sizeSp = 13f).apply {
+            setTextColor(Color.WHITE)
             background = ContextCompat.getDrawable(this@StreamActivity, R.drawable.orbit_hud_glass)
             alpha = 0.65f
             val ph = UiHelper.dp(this@StreamActivity, 11)

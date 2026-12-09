@@ -1,8 +1,8 @@
 package dev.orbitplay.android.ui
 
 import android.content.Context
+import android.view.View
 import android.widget.LinearLayout
-import android.widget.TextView
 import dev.orbitplay.android.data.FaceButtonLayout
 import dev.orbitplay.android.data.PlaybackSettings
 import dev.orbitplay.android.data.RumbleStrength
@@ -15,17 +15,21 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 object ControlsDialog {
-    fun show(
+    fun buildView(
         context: Context,
         service: OrbitService,
         controllerManager: BluetoothControllerManager,
         scope: CoroutineScope
-    ) {
+    ): Pair<LinearLayout, Job> {
         var settings = service.uiState.value.settings
         val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
-        val statusView = UiHelper.bodyText(context, "", muted = false)
-        val detailsView = UiHelper.bodyText(context, "", muted = true, sizeSp = 12f)
+        // Hero Controller Card
+        val hero = UiHelper.heroCardContainer(context)
+        val statusView = UiHelper.titleText(context, "", 20f)
+        val detailsView = UiHelper.bodyText(context, "", muted = true, sizeSp = 13f).apply {
+            setPadding(0, UiHelper.dp(context, 4), 0, UiHelper.dp(context, 10))
+        }
         val tester = ControllerTesterView(context)
 
         val btnRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -47,19 +51,19 @@ object ControlsDialog {
             }
         )
 
-        box.addView(UiHelper.sectionLabel(context, tr("Connected controller")))
-        box.addView(statusView)
-        box.addView(detailsView)
-        box.addView(UiHelper.space(context, 8))
-        box.addView(btnRow)
-        box.addView(UiHelper.space(context, 8))
-        box.addView(tester)
+        hero.addView(statusView)
+        hero.addView(detailsView)
+        hero.addView(tester)
+        hero.addView(UiHelper.space(context, 10))
+        hero.addView(btnRow)
+        box.addView(hero)
 
-        box.addView(UiHelper.space(context, 10))
+        // Feedback & Sensors Card
         box.addView(UiHelper.sectionLabel(context, tr("Feedback & Sensors")))
+        val sensorCard = UiHelper.cardContainer(context)
 
         val rumbleList = RumbleStrength.entries.toList()
-        box.addView(
+        sensorCard.addView(
             UiHelper.segmentedSelector(
                 context,
                 tr("Rumble strength"),
@@ -74,7 +78,7 @@ object ControlsDialog {
                     }
                 }
             ) { chosen ->
-                settings = settings.copy(rumbleStrength = chosen)
+                settings = service.uiState.value.settings.copy(rumbleStrength = chosen)
                 service.updateSettings(settings)
                 controllerManager.updateSettings(settings)
             }
@@ -86,10 +90,10 @@ object ControlsDialog {
             null,
             settings.triggersEnabled
         ) { checked ->
-            settings = settings.copy(triggersEnabled = checked)
+            settings = service.uiState.value.settings.copy(triggersEnabled = checked)
             service.updateSettings(settings)
         }
-        box.addView(trigRow)
+        sensorCard.addView(trigRow)
 
         val (hapRow, _) = UiHelper.switchRow(
             context,
@@ -97,10 +101,10 @@ object ControlsDialog {
             tr("Adaptive triggers and 4ch haptics need USB-OTG; Bluetooth handles touchpad, dual rumble, gyro, and RGB lightbar."),
             settings.hapticsEnabled
         ) { checked ->
-            settings = settings.copy(hapticsEnabled = checked)
+            settings = service.uiState.value.settings.copy(hapticsEnabled = checked)
             service.updateSettings(settings)
         }
-        box.addView(hapRow)
+        sensorCard.addView(hapRow)
 
         val (motRow, _) = UiHelper.switchRow(
             context,
@@ -108,16 +112,14 @@ object ControlsDialog {
             tr("Controller IMU when available, or phone motion sensors"),
             settings.motionEnabled
         ) { checked ->
-            settings = settings.copy(motionEnabled = checked)
+            settings = service.uiState.value.settings.copy(motionEnabled = checked)
             service.updateSettings(settings)
             controllerManager.updateSettings(settings)
         }
-        box.addView(motRow)
+        sensorCard.addView(motRow)
 
-        box.addView(UiHelper.space(context, 10))
-        box.addView(UiHelper.sectionLabel(context, tr("Face button labels")))
         val layouts = FaceButtonLayout.entries.toList()
-        box.addView(
+        sensorCard.addView(
             UiHelper.segmentedSelector(
                 context,
                 tr("Controller layout"),
@@ -132,14 +134,24 @@ object ControlsDialog {
                     }
                 }
             ) { chosen ->
-                settings = settings.copy(faceButtonLayout = chosen)
+                settings = service.uiState.value.settings.copy(faceButtonLayout = chosen)
                 service.updateSettings(settings)
                 controllerManager.updateSettings(settings)
             }
         )
+        box.addView(sensorCard)
 
-        box.addView(UiHelper.space(context, 10))
+        // Button Mapping Card (expandable so main tab remains clean & fast to scan)
         box.addView(UiHelper.sectionLabel(context, tr("Button mapping")))
+        val mapCard = UiHelper.cardContainer(context)
+        val mapBody = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val toggleMapBtn = UiHelper.secondaryButton(context, tr("Button mapping")) {
+            mapBody.visibility = if (mapBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        mapCard.addView(toggleMapBtn)
 
         val mapContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         fun rebuildMappings() {
@@ -147,7 +159,7 @@ object ControlsDialog {
             val actions = PlaybackSettings.PAD_ACTIONS
             for ((slot, desc) in PlaybackSettings.PAD_BUTTON_ORDER) {
                 val cur = settings.padMapping[slot] ?: ""
-                val idx = actions.indexOf(cur).coerceAtLeast(0)
+                val idx = actions.indexOf(cur).let { if (it >= 0) it else 0 }
                 mapContainer.addView(
                     UiHelper.optionSpinner(
                         context,
@@ -174,9 +186,9 @@ object ControlsDialog {
                             }
                         }
                     ) { _, chosen ->
-                        val nextMap = settings.padMapping.toMutableMap()
+                        val nextMap = service.uiState.value.settings.padMapping.toMutableMap()
                         nextMap[slot] = chosen
-                        settings = settings.copy(padMapping = nextMap)
+                        settings = service.uiState.value.settings.copy(padMapping = nextMap)
                         service.updateSettings(settings)
                         controllerManager.updateSettings(settings)
                     }
@@ -184,18 +196,20 @@ object ControlsDialog {
             }
         }
         rebuildMappings()
-        box.addView(mapContainer)
-
-        box.addView(UiHelper.space(context, 8))
-        box.addView(
+        mapBody.addView(UiHelper.space(context, 8))
+        mapBody.addView(mapContainer)
+        mapBody.addView(UiHelper.space(context, 8))
+        mapBody.addView(
             UiHelper.secondaryButton(context, tr("Reset button mapping")) {
-                settings = settings.copy(padMapping = PlaybackSettings.defaultPadMapping())
+                settings = service.uiState.value.settings.copy(padMapping = PlaybackSettings.defaultPadMapping())
                 service.updateSettings(settings)
                 controllerManager.updateSettings(settings)
                 rebuildMappings()
                 UiHelper.toast(context, tr("Reset"))
             }
         )
+        mapCard.addView(mapBody)
+        box.addView(mapCard)
 
         val liveJob: Job = scope.launch {
             controllerManager.snapshot.collectLatest { snap ->
@@ -203,8 +217,8 @@ object ControlsDialog {
                 val active = snap.active
                 if (active == null) {
                     statusView.text = tr("No controller detected. Pair via Bluetooth or connect via USB.")
-                    statusView.setTextColor(UiHelper.MUTED)
-                    detailsView.text = ""
+                    statusView.setTextColor(UiHelper.CREAM)
+                    detailsView.text = tr("Controller: None attached (Touch overlay available)")
                 } else {
                     statusView.text = "${active.name} (${tr(active.kind.label)})"
                     statusView.setTextColor(UiHelper.YELLOW)
@@ -219,13 +233,19 @@ object ControlsDialog {
             }
         }
 
+        return box to liveJob
+    }
+
+    fun show(
+        context: Context,
+        service: OrbitService,
+        controllerManager: BluetoothControllerManager,
+        scope: CoroutineScope
+    ) {
+        val (box, liveJob) = buildView(context, service, controllerManager, scope)
         val dlg = UiHelper.showDialog(context, tr("Controls"), box) {
             liveJob.cancel()
         }
-        tester.isFocusable = true
-        tester.isFocusableInTouchMode = true
-        tester.requestFocus()
-        tester.setOnGenericMotionListener { _, ev -> controllerManager.dispatchGenericMotionEvent(ev) }
         dlg.window?.decorView?.setOnGenericMotionListener { _, ev -> controllerManager.dispatchGenericMotionEvent(ev) }
         dlg.setOnKeyListener { _, _, ev -> controllerManager.dispatchKeyEvent(ev) }
         dlg.setOnDismissListener { liveJob.cancel() }

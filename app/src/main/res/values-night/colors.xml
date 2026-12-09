@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Mode Palette (Midnight Obsidian & Electric Sapphire) -->
+    <color name="bitpress_bg">#070A11</color>
+    <color name="bitpress_panel">#111726</color>
+    <color name="bitpress_card">#161F33</color>
+    <color name="bitpress_cream">#F8FAFC</color>
+    <color name="bitpress_yellow">#38BDF8</color>
+    <color name="bitpress_muted">#94A3B8</color>
+    <color name="bitpress_line">#25334F</color>
+    <color name="bitpress_error">#FB7185</color>
+    <color name="bitpress_ok">#34D399</color>
+    <color name="orbit_accent">#2563EB</color>
+    <color name="orbit_accent_bright">#3B82F6</color>
+    <color name="orbit_amber">#FBBF24</color>
+    <color name="orbit_glass">#D90E1422</color>
+    <color name="orbit_hero_start">#162442</color>
+    <color name="orbit_hero_end">#0F172A</color>
+    <color name="orbit_hero_stroke">#2E446E</color>
+    <color name="orbit_btn_sec_fill">#182238</color>
+    <color name="orbit_btn_sec_pressed">#22304D</color>
+    <color name="orbit_input_fill">#0C1220</color>
+    <color name="orbit_chip_unselected_fill">#151E32</color>
+    <color name="orbit_switch_track_off">#334155</color>
+</resources>

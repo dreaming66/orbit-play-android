@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bitpress_bg">#0B0F19</color>
-    <color name="bitpress_panel">#131A29</color>
-    <color name="bitpress_card">#1A2337</color>
-    <color name="bitpress_cream">#F1F5F9</color>
-    <color name="bitpress_yellow">#38BDF8</color>
-    <color name="bitpress_muted">#94A3B8</color>
-    <color name="bitpress_line">#2A3754</color>
-    <color name="bitpress_error">#FB7185</color>
-    <color name="bitpress_ok">#34D399</color>
-    <color name="orbit_accent">#2563EB</color>
-    <color name="orbit_accent_bright">#3B82F6</color>
-    <color name="orbit_amber">#FBBF24</color>
-    <color name="orbit_glass">#CC111827</color>
+    <!-- Light Mode Palette (Porcelain Alabaster & PlayStation Cobalt) -->
+    <color name="bitpress_bg">#F3F6FB</color>
+    <color name="bitpress_panel">#FFFFFF</color>
+    <color name="bitpress_card">#F8FAFC</color>
+    <color name="bitpress_cream">#0F172A</color>
+    <color name="bitpress_yellow">#0284C7</color>
+    <color name="bitpress_muted">#475569</color>
+    <color name="bitpress_line">#D5DFEE</color>
+    <color name="bitpress_error">#E11D48</color>
+    <color name="bitpress_ok">#059669</color>
+    <color name="orbit_accent">#1D4ED8</color>
+    <color name="orbit_accent_bright">#2563EB</color>
+    <color name="orbit_amber">#D97706</color>
+    <color name="orbit_glass">#EBFFFFFF</color>
+    <color name="orbit_hero_start">#FFFFFF</color>
+    <color name="orbit_hero_end">#E8F1FF</color>
+    <color name="orbit_hero_stroke">#C7D8F3</color>
+    <color name="orbit_btn_sec_fill">#EEF3FA</color>
+    <color name="orbit_btn_sec_pressed">#DFEAFA</color>
+    <color name="orbit_input_fill">#F1F5F9</color>
+    <color name="orbit_chip_unselected_fill">#EBF0F8</color>
+    <color name="orbit_switch_track_off">#CBD5E1</color>
 </resources>

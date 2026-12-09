@@ -840,5 +840,13 @@
   "Controller & touch": "手把與觸控",
   "Stream profile applies on next connection": "解析度、幀率與編碼將在下次開啟串流時生效",
   "Collapse toolbar": "收起選單",
-  "latency": "延遲"
+  "latency": "延遲",
+  "Appearance": "外觀主題",
+  "Theme mode": "主題模式",
+  "Follow system": "跟隨系統",
+  "Light": "淺色",
+  "Dark": "深色",
+  "Host & System": "主機與系統",
+  "Wake": "喚醒",
+  "Tap to configure video quality": "點擊調整解析度與碼率"
 }
