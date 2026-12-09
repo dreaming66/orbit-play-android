@@ -1,76 +1,115 @@
 # Orbit Play (Android & macOS)
 
-Android and macOS clients for PlayStation 5 & PlayStation 4 Remote Play combining the **Orbit Play / Orbit Link** helper & peer-to-peer / relay tunnel workflow with the native **chiaki-ng** C/C++ streaming engine.
+> PlayStation 5 / PlayStation 4 远程游玩增强版客户端（包含 **Android** 与 **macOS** 桌面端），基于上游 **Orbit Play**、`Orbit Link`、`chiaki-ng` 与 `chiaki-py` 构建，重点优化了跨网穿透（Orbit Link）丢包卡顿、冷启动一键直连、追帧与低延迟停止、手柄触控板/自适应扳机映射，以及完整中文翻译。
 
-## Features
+---
 
-- **Local & Away-from-Home Streaming**: Supports direct LAN discovery & PIN pairing as well as **Orbit Link** (`127.0.0.1` encrypted WireGuard tunnel via self-hosted or Orbit Link servers) and the **Orbit Play PS5 helper** (`orbit-play.elf` v0.8.1).
-- **Low-Latency Media Pipeline**:
-  - **Android**: Hardware/software `AMediaCodec` H.264/HEVC/HDR video decoding with burst catch-up frame drop and low-latency `Oboe` (`AAudio`) stereo output with overflow backlog trimming.
-  - **macOS (`macos/`)**: Python 3.14 + `PyQt6` + patched `chiaki-py` (`VideoToolbox` hardware decoding, `miniaudio` audio sink, DualSense USB/Bluetooth adaptive triggers & IMU/touchpad).
-- **DualSense Controller Support**:
-  - Bluetooth & USB controller input mapping, IMU gyroscope/accelerometer, and full touchpad pointer capture (including captured mouse/touchpad events).
-  - DualSense adaptive triggers, haptic intensity, LED color, player indicator, and 4-channel USB audio haptics.
-- **Reliability & Localization**:
-  - Caps Senkusha MTU (`1180`) and increases Takion AV reorder window (`36ms`) over Orbit Link to avoid `smoltcp` 1280-byte IPv4 fragmentation loss (`macos/patches/chiaki-ng-0c4a45df-orbitplay.patch` on macOS and `third-party/chiaki-ng/` on Android).
-  - Raises `native-link` (`smoltcp`) IPv4 reassembly buffer count to 32 (`native-link/crates/link-core/Cargo.toml`) to prevent burst packet drops over tunnel links.
-  - Cold-start one-click **Start playing** on already-paired consoles, persists active session lease proof for instant stale-lease recovery after abrupt exits, retries helper `busy`/`link_busy` responses up to 20s, and preserves `find_away` timeouts and port forwarding.
-  - Multi-language UI (`app/src/main/assets/i18n/` and `macos/i18n/`, 26 locales including full Simplified & Traditional Chinese).
+## 目录结构
 
-## Building Android
+| 目录 / 文件 | 说明 |
+| --- | --- |
+| `app/` | Android 客户端（Kotlin UI/Service、JNI 音视频桥接、`AMediaCodec` / `Oboe`、DualSense USB/蓝牙控制器支持） |
+| `macos/` | macOS 桌面客户端（源自上游 `orbit-play` v0.8.1 `app/` + `i18n/`，Python 3.14 + PyQt6 + 补丁版 `chiaki-py`） |
+| `native-link/` | Orbit Link Rust 用户态加密隧道工作区（`link-core`、`link-proto`、`link-node`、`link-android`、`link-server` 等） |
+| `third-party/chiaki-ng/` | Android 端内嵌的 `chiaki-ng` C/C++ 核心串流库 |
+| `THIRD_PARTY_NOTICES.md` | 上游项目来源、修改清单与第三方开源许可声明 |
+| `LICENSE` | 仓库合并分发协议（GNU AGPL v3.0） |
 
-### Prerequisites
-- Android Studio / Android SDK (`compileSdk 36`, `targetSdk 35`, `minSdk 26`)
-- Android NDK `27.2.12479018` and CMake `3.22.1+`
-- JDK 17 or 21
-- Python 3 with `protobuf` (required by `nanopb` during CMake configure, e.g. in `.build-venv`)
-- *(Optional)* Rust toolchain (`1.85+`) with `cargo-ndk` if rebuilding `app/src/main/cpp/prebuilt/*/liborbit_link_android.a` from `native-link/`
+---
 
-### Steps
-1. Create `local.properties` at the repository root (gitignored) pointing to your local SDK / CMake:
+## 与上游项目的主要区别
+
+本仓库基于以下上游开源项目整合与增强：
+- **Orbit Play / Orbit Link**：<https://github.com/saawant12/orbit-play-ps5>（v0.8.1）、<https://github.com/saawant12/orbit-link>
+- **chiaki-ng**：<https://github.com/streetpea/chiaki-ng>
+- **chiaki-py**：<https://github.com/Rothen/chiaki-py>
+
+相比上游原版，本仓库的核心改动如下：
+
+### 1. 跨网穿透（Orbit Link `127.0.0.1`）防丢包与流畅度优化
+- **Senkusha 协商与回退 MTU 上限限制（1180）**：
+  - 上游 `chiaki-ng` 默认探测及回退 MTU 为 `1454`，而 `native-link` 内置用户态 `smoltcp` 隧道接口 MTU 为 `1280` 且原配置仅含 4 个 IPv4 分片重组槽（`reassembly-buffer-count-4`），高码率串流时极易引发 UDP 分片丢包。
+  - **Android 端**（`third-party/chiaki-ng/` 与 `app/src/main/cpp/chiaki-jni.c`）及 **macOS 端**（[macos/patches/chiaki-ng-0c4a45df-orbitplay.patch](macos/patches/chiaki-ng-0c4a45df-orbitplay.patch)）：在连接 `127.0.0.1` / `::1`（Orbit Link 本地转发）时，自动将 `mtu_max` 限制为 `1180`，并将 Takion AV 乱序重排窗口 `av_reorder_timeout_us` 放宽至 `36000` μs（36 ms），避免公网抖动导致画面提前丢包花屏。
+- **提升 `smoltcp` 分片重组缓冲**：将 [native-link/crates/link-core/Cargo.toml](native-link/crates/link-core/Cargo.toml) 的 `reassembly-buffer-count-4` 升级为 `reassembly-buffer-count-32`，提高突发分片包处理能力。
+
+### 2. 冷启动一键直连与会话租约恢复（Android & macOS）
+- **首页直接点击“开始游玩”**：上游版冷启动时因尚未查找主机，直接点击“开始游玩”会报错或跳回主机设置页；增强后只要本地已存在配对信息（`registration` / `paired`），点击“开始游玩”会自动完成局域网或 Orbit Link 探测与发现（`find` / `find_away`），直接发起串流。
+- **持久化会话租约（`active_session_proof`）**：在开始串流前记录当前会话 proof 与主机地址；若此前 App 异常退出或被强杀，下次重连会在请求 `/v1/session` 前先发送 `/v1/session/end` 清理残留租约。
+- **`busy` / `link_busy` 自动重试与 `find_away` 超时修复**：`/v1/session` 审核与建连遇到 helper 忙状态时最长等待 20 秒重试，遇到过期状态自动复核一次；`find_away()` 重置 `helper.timeout = 6` 并确保完成转发与隧道重试，避免受此前 2 秒局域网探测超时连累。
+
+### 3. 追帧解码与干净退出（主要增强 Android 端，兼容 macOS 端）
+- **Android 视频追帧与音视频防残留**：
+  - `video-decoder.c`：当网络抖动造成编码帧积压后恢复时，按追帧策略主动跳过陈旧已解码帧（`drain` 到最新帧），避免画面出现“快进补帧”式的加速回放。
+  - `audio-output.cpp` & `chiaki-jni.c`：增加 `Oboe` 积压裁剪及 `stop` 时立即停止音频输出与 `AMediaCodec` 解码线程的保护，彻底解决关闭串流后后台仍在继续播放声音的问题。
+- **Android 控制器与触控体验增强**：
+  - 完善 DualSense 自适应扳机参数、USB/蓝牙手柄映射与体感，以及在投屏界面将触控板/指针事件直接透传至 PS5 触控板输入。
+  - （注：桌面版受限于上游 `chiaki-py` 的 `CpuFrameHandler` 8-bit `RGB24` 绘制管线，暂仅开放 `H.264` 与 `HEVC` SDR；Android 端保留并支持 `H.265 HDR 10-bit`。）
+
+### 4. 完整中文翻译与单仓库构建整合
+- **完整简繁中文本地化**：补全了上游 `i18n/zh-Hans.json` 与 `i18n/zh-Hant.json` 中大量缺失与未汉化的界面/错误/设置词条，并同步应用到 Android 与 macOS 端（macOS 词条已扩展至 831 条）。
+- **Android + macOS + Rust 同仓协同**：[macos/](macos/) 的打包与开发脚本已适配当前仓库结构，直接复用根目录下同一个 `native-link/` 编译产出的 `orbit-link-node` 以及 `app/src/main/assets/orbit-play.elf`（PS5 Helper）。
+- **隐私清理**：仓库内不包含任何个人服务器域名/IP、个人主机 IP、Token 或配对密钥，运行时按需由用户在“主机设置”界面自行填写。
+
+---
+
+## 构建说明
+
+### Android 端
+
+**环境要求：**
+- Android Studio / Android SDK（`compileSdk 36`、`targetSdk 35`、`minSdk 26`）
+- Android NDK `27.2.12479018`、CMake `3.22.1+`、JDK 17 或 21
+- Python 3（需安装 `protobuf` 供 `nanopb` 构建使用）
+- *（可选）* 如需从 `native-link/` 重编 `app/src/main/cpp/prebuilt/*/liborbit_link_android.a`，需 Rust `1.85+` 与 `cargo-ndk`
+
+**构建命令：**
+1. 在仓库根目录创建 `local.properties`（已被 `.gitignore` 忽略）：
    ```properties
    sdk.dir=/path/to/Android/sdk
    cmake.dir=/path/to/cmake-prefix
    ```
-2. Build debug APK and run JVM unit tests:
+2. 构建 Debug APK 并运行单元测试：
    ```sh
    ./gradlew assembleDebug testDebugUnitTest
    ```
-3. Configure your own PS5 IP / Orbit Link server at runtime in **Console setup**. No personal servers, console addresses, tokens, or pairing keys are stored in this repository.
 
-## Building macOS (`macos/`)
+### macOS 端（`macos/`）
 
-### Prerequisites (Apple Silicon / macOS 15+)
-- Xcode command line tools & full Xcode (for SDK headers)
-- Homebrew packages:
+**环境要求（Apple Silicon / macOS 15+）：**
+- Xcode（含完整 SDK 头文件）及 Command Line Tools
+- Homebrew 依赖：
   ```sh
   brew install python@3.14 cmake ninja pkgconf openssl@3 opus json-c little-cms2 protobuf fmt miniupnpc libevent speexdsp hidapi fftw vulkan-headers vulkan-loader
   ```
-- Rust toolchain (`cargo`) for `native-link` (`orbit-link-node`)
+- Rust 工具链（`cargo`，用于编译 `native-link` 中的 `orbit-link-node`）
 
-### Steps
+**构建步骤：**
 ```sh
-# 1. Build native-link host binary (orbit-link-node)
-cd native-link && MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --release -p link-node && cd ..
+# 1. 编译 Orbit Link 本机节点 (orbit-link-node)
+cd native-link
+MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --release -p link-node
+cd ..
 
-# 2. Set up Python venv, SDL3 controller runtime, FFmpeg/SDL2/expat deps, and patched chiaki-py engine
-cd macos && /opt/homebrew/bin/python3 -m venv .venv
+# 2. 初始化 macOS Python 虚拟环境、SDL3 控制器运行时及打补丁后的 chiaki-py 原生引擎
+cd macos
+/opt/homebrew/bin/python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt -r requirements-build.txt
 .venv/bin/python tools/setup-controller.py
 .venv/bin/python tools/setup-engine.py
 
-# 3. Run unit tests & build portable Orbit Play.app
+# 3. 运行单元测试与打包验证 (生成 dist/macos-arm64/Orbit Play.app)
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python tools/package.py --helper ../app/src/main/assets/orbit-play.elf
 ```
 
-## Upstream Projects & Licensing
+---
 
-This repository combines and modifies components from the following upstream open-source projects:
+## 开源协议与致谢
 
-- **[chiaki-ng](https://github.com/streetpea/chiaki-ng)** (`third-party/chiaki-ng/`, `app/src/main/cpp/`, and `macos/patches/chiaki-ng-0c4a45df-orbitplay.patch`): licensed under **AGPL-3.0-only with OpenSSL linking exception** (`LicenseRef-AGPL-3.0-only-OpenSSL`). Modifications include configurable `mtu_max` and `av_reorder_timeout_us` (auto-applied for Orbit Link `127.0.0.1` / `::1`), decoder burst catch-up, safe output-thread teardown, and immediate Oboe stop hooks.
-- **[chiaki-py](https://github.com/Rothen/chiaki-py)** (`macos/locks/engine.json` & `macos/patches/chiaki-py-0.3.3-orbitplay.patch`): Python/pybind11 & Qt wrapper around `chiaki-ng`, licensed under **AGPL-3.0-only** (`macos/LICENSE`).
-- **[Orbit Play PS5](https://github.com/saawant12/orbit-play-ps5)** & **[Orbit Link](https://github.com/saawant12/orbit-link)** (`macos/`, `native-link/`, and `app/src/main/assets/orbit-play.elf`): desktop app licensed under **AGPL-3.0-only**, Orbit Link client/engine/PS5 helper under **GPL-3.0-or-later**, and server component under **AGPL-3.0-or-later**.
-- **[Google Oboe](https://github.com/google/oboe)** (`app/src/main/cpp/oboe/`): licensed under **Apache-2.0**.
+本仓库严格遵循上游各组件协议并保留完整版权及许可文件：
+- **chiaki-ng**（`third-party/chiaki-ng/`、`app/src/main/cpp/`、`macos/patches/chiaki-ng-0c4a45df-orbitplay.patch`）：`AGPL-3.0-only`（含 OpenSSL 链接例外 `LicenseRef-AGPL-3.0-only-OpenSSL`）
+- **chiaki-py**（`macos/locks/engine.json`、`macos/patches/chiaki-py-0.3.3-orbitplay.patch`）：`AGPL-3.0-only`
+- **Orbit Play PS5** / **Orbit Link**（`macos/`、`native-link/`、`app/src/main/assets/orbit-play.elf`）：桌面端 `AGPL-3.0-only`；`native-link` 客户端/核心库与 PS5 helper `GPL-3.0-or-later`；`link-server` `AGPL-3.0-or-later`
+- **Google Oboe**（`app/src/main/cpp/oboe/`）：`Apache-2.0`
 
-Accordingly, the combined repository is distributed under the terms of the **GNU Affero General Public License v3.0 (AGPL-3.0)** (preserving the upstream OpenSSL linking exception and compatible GPL-3.0-or-later / Apache-2.0 components). See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [macos/THIRD_PARTY_NOTICES.md](macos/THIRD_PARTY_NOTICES.md) for complete terms and third-party notices.
+整体仓库按 **GNU Affero General Public License v3.0 (AGPL-3.0)** 分发，详情请参阅 [LICENSE](LICENSE)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [macos/THIRD_PARTY_NOTICES.md](macos/THIRD_PARTY_NOTICES.md)。
