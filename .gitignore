@@ -6,6 +6,9 @@ build/
 app/.cxx/
 captures/
 *.apk
+web-gateway/.build/
+web-gateway/orbit-web-gateway
+web-gateway/data/
 *.aab
 *.ap_
 *.dex

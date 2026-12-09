@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#070A11">
+  <title>Orbit Play Web · Cloud & LAN Streamer</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <strong>Orbit Play Web</strong>
+      <span class="tag">Route A · WebRTC + WebHID</span>
+    </div>
+    <div class="top-actions">
+      <span id="hid-badge" class="pill">等待连接手柄</span>
+      <button id="btn-hid" class="btn secondary" type="button">连接 DualSense (WebHID)</button>
+      <button id="btn-theme" class="btn icon" type="button" title="切换浅色/深色">◐</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="setup-view" class="grid">
+      <div class="card hero">
+        <div class="hero-head">
+          <div>
+            <h1>浏览器零插件远程游玩 PS5</h1>
+            <p class="sub">直连自建网关 WebRTC 零转码视频流，Chrome 桌面端通过 WebHID 原生支持自适应扳机、陀螺仪与双指触摸板。</p>
+          </div>
+          <span id="conn-state" class="pill">未连接</span>
+        </div>
+
+        <div class="controls-row">
+          <label>选择主机
+            <select id="host-select"></select>
+          </label>
+          <label>分辨率
+            <select id="res-select">
+              <option value="1920x1080">1080p Full HD</option>
+              <option value="1280x720" selected>720p 低延迟</option>
+              <option value="960x540">540p 弱网</option>
+            </select>
+          </label>
+          <label>帧率
+            <select id="fps-select">
+              <option value="60" selected>60 FPS</option>
+              <option value="30">30 FPS</option>
+            </select>
+          </label>
+          <label>码率 (Mbps)
+            <input id="bitrate-input" type="number" min="2" max="50" step="1" value="14">
+          </label>
+        </div>
+
+        <div class="cta-row">
+          <button id="btn-play" class="btn primary big" type="button">开始网页串流</button>
+          <button id="btn-wakeup" class="btn secondary" type="button">唤醒主机</button>
+          <button id="btn-import" class="btn ghost" type="button">导入本机 Orbit Play 配对</button>
+        </div>
+
+        <div class="mini-tools">
+          <label class="toggle"><input id="chk-triggers" type="checkbox" checked><span>自适应扳机反馈</span></label>
+          <label class="toggle"><input id="chk-hud" type="checkbox" checked><span>左上角极简 HUD</span></label>
+          <button id="btn-test-trig" class="btn ghost small" type="button">测试扳机阻尼</button>
+        </div>
+        <p id="status-msg" class="msg" hidden></p>
+      </div>
+
+      <div class="card">
+        <h2>配对新主机（首次或中继 `127.0.0.1`）</h2>
+        <p class="sub">在你的服务器通过 <code>orbit-link-node</code> 转发时，主机 IP 填 <code>127.0.0.1</code> 即可；局域网调试填 PS5 内网 IP。</p>
+        <form id="pair-form" class="pair-form">
+          <label>名称<input id="pair-name" placeholder="PS5 客厅" value="PS5"></label>
+          <label>主机 IP<input id="pair-host" placeholder="127.0.0.1 或 PS5 IP" required></label>
+          <label>Account ID (Base64)<input id="pair-account" placeholder="8字节 Base64 (如 AAAAAAAAAAA=)" required></label>
+          <label>PS5 8位配对码<input id="pair-pin" placeholder="00000000" maxlength="8" required></label>
+          <button class="btn primary" type="submit">配对并保存</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="player-view" class="player-wrap" hidden>
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline></video>
+        <div id="hud" class="hud">Connecting…</div>
+        <div class="player-toolbar">
+          <button id="btn-unmute" class="btn secondary small" type="button">开启声音</button>
+          <button id="btn-idr" class="btn secondary small" type="button">刷新关键帧</button>
+          <button id="btn-fullscreen" class="btn secondary small" type="button">全屏</button>
+          <button id="btn-stop" class="btn danger small" type="button">断开串流</button>
+        </div>
+      </div>
+
+      <div id="pin-bar" class="card pin-bar" hidden>
+        <label>PS5 登录密码：<input id="login-pin" maxlength="4" inputmode="numeric" placeholder="0000"></label>
+        <button id="btn-send-pin" class="btn primary small" type="button">发送</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

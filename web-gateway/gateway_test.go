@@ -1,0 +1,132 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/gorilla/websocket"
+	"github.com/pion/webrtc/v4"
+)
+
+func TestHostStoreImportAndCRUD(t *testing.T) {
+	dir := t.TempDir()
+	store := NewHostStore(dir)
+	if len(store.ListPublic()) != 0 {
+		t.Fatalf("expected empty store")
+	}
+
+	sampleState := `{
+		"host": "192.168.1.50",
+		"console_name": "LivingRoom-PS5",
+		"registration": {
+			"host": "192.168.1.50",
+			"target": "PS5_1",
+			"regist_key": "AQIDBAUGBwgJCgsMDQ4PEA==",
+			"morning": "ERITFBUWFxgZGhscHR4fIA==",
+			"nickname": "LivingRoom-PS5",
+			"ps5": true
+		}
+	}`
+	stateFile := filepath.Join(dir, "orbit_state.json")
+	if err := os.WriteFile(stateFile, []byte(sampleState), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	n, err := store.ImportOrbitPlayState(stateFile)
+	if err != nil {
+		t.Fatalf("ImportOrbitPlayState failed: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("expected 1 imported console, got %d", n)
+	}
+	list := store.ListPublic()
+	if len(list) != 1 || list[0].Host != "192.168.1.50" || list[0].Name != "LivingRoom-PS5" {
+		t.Fatalf("unexpected imported list: %+v", list)
+	}
+
+	// Ensure persistence across reload
+	reloaded := NewHostStore(dir)
+	if len(reloaded.ListPublic()) != 1 {
+		t.Fatalf("expected persistence across reload")
+	}
+	if err := reloaded.Delete("192.168.1.50"); err != nil {
+		t.Fatal(err)
+	}
+	if len(reloaded.ListPublic()) != 0 {
+		t.Fatalf("expected deletion to persist")
+	}
+}
+
+func TestBinaryControllerPacketSafe(t *testing.T) {
+	// Ensure short or bad-version packets safely no-op without panic
+	bridgeSetControllerBinary(nil, nil)
+	bridgeSetControllerBinary(nil, make([]byte, 10))
+	pkt := make([]byte, 52)
+	pkt[0] = 1
+	bridgeSetControllerBinary(nil, pkt)
+}
+
+func TestWebRTCPeerConnectionOfferAnswer(t *testing.T) {
+	dir := t.TempDir()
+	store := NewHostStore(dir)
+	sess := NewGatewaySession(nil, store, GatewayConfig{})
+	defer sess.Close()
+
+	if err := sess.setupPeerConnection(nil); err != nil {
+		t.Fatalf("setupPeerConnection failed: %v", err)
+	}
+
+	browserPC, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer browserPC.Close()
+
+	if _, err := browserPC.AddTransceiverFromKind(webrtc.RTPCodecTypeVideo, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionRecvonly}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := browserPC.AddTransceiverFromKind(webrtc.RTPCodecTypeAudio, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionRecvonly}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := browserPC.CreateDataChannel("input", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	offer, err := browserPC.CreateOffer(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := browserPC.SetLocalDescription(offer); err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.pc.SetRemoteDescription(offer); err != nil {
+		t.Fatal(err)
+	}
+	answer, err := sess.pc.CreateAnswer(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(answer.SDP, "H264") || !strings.Contains(answer.SDP, "opus") {
+		t.Fatalf("expected H264 and opus in SDP answer:\n%s", answer.SDP)
+	}
+
+	// Verify /api/hosts handler response shape
+	req := httptest.NewRequest(http.MethodGet, "/api/hosts", nil)
+	rec := httptest.NewRecorder()
+	http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"hosts": store.ListPublic()})
+	}).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"hosts"`)) {
+		t.Fatalf("unexpected /api/hosts response: %d %s", rec.Code, rec.Body.String())
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	_ = websocket.CloseNormalClosure
+}
