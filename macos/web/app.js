@@ -222,15 +222,6 @@ function render(next) {
     $('home-hud-pill').textContent=t('HUD')+' · '+t(hudOn ? 'On' : 'Off');
     $('home-hud-pill').classList.toggle('is-on',hudOn);
   }
-  const routeBadge=$('home-route-badge');
-  if(routeBadge) {
-    const badgeText=away.route==='away' ? t('Away from home') : (state.host || '');
-    routeBadge.textContent=badgeText;
-    routeBadge.hidden=!badgeText;
-  }
-  if($('tile-console-sub')) {
-    $('tile-console-sub').textContent=state.host ? (consoleLabel(current || {name:state.console_name})+' · '+state.host) : t('Connect your console');
-  }
   if($('tile-settings-sub')) {
     const themeMap={system:'Follow system',light:'Light',dark:'Dark'};
     $('tile-settings-sub').textContent=t(themeMap[settings.theme || 'system'] || 'Appearance');
@@ -253,6 +244,15 @@ function render(next) {
   // With several saved PS5s, say which one this is.
   const saved=state.consoles || [], current=state.user && saved.length>1 ? saved.find(c=>c.host===state.host) : null;
   const chosen=stage==='ready' && state.game ? (state.games || []).find(g=>g.id===state.game) : null;
+  const routeBadge=$('home-route-badge');
+  if(routeBadge) {
+    const badgeText=away.route==='away' ? t('Away from home') : (state.host || '');
+    routeBadge.textContent=badgeText;
+    routeBadge.hidden=!badgeText;
+  }
+  if($('tile-console-sub')) {
+    $('tile-console-sub').textContent=state.host ? (consoleLabel(current || saved[0] || {name:state.console_name})+' · '+state.host) : t('Connect your console');
+  }
   $('home-status').textContent=(stage==='find' && state.paired ? t('Ready to connect') : t(statuses[stage] || 'Connect your console'))+(current ? ' · '+consoleLabel(current) : '')+(state.user ? ' · '+state.user : '')+(away.route==='away' ? ' · '+t('Away from home') : '')+(chosen ? ' · '+t('starts in {game}',{game:chosen.name}) : '');
   renderAway(away, stage, busy);
   $('home-status').classList.toggle('busy',busy);
