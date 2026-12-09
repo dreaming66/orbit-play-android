@@ -829,5 +829,16 @@
   "loss": "遺失",
   "enabled": "已啟用",
   "disabled": "已停用",
-  "Adaptive triggers and 4ch haptics need USB-OTG; Bluetooth handles touchpad, dual rumble, gyro, and RGB lightbar.": "自適應扳機與 4 聲道觸覺音訊須使用 USB-OTG 有線連線（Android 系統限制藍牙寫入扳機指令）；藍牙模式支援觸控板、雙馬達震動、陀螺儀與 RGB 燈條。"
+  "Adaptive triggers and 4ch haptics need USB-OTG; Bluetooth handles touchpad, dual rumble, gyro, and RGB lightbar.": "自適應扳機與 4 聲道觸覺音訊須使用 USB-OTG 有線連線（Android 系統限制藍牙寫入扳機指令）；藍牙模式支援觸控板、雙馬達震動、陀螺儀與 RGB 燈條。",
+  "Performance HUD": "效能 HUD",
+  "Show FPS, latency & packet loss HUD": "左上角顯示效能 HUD",
+  "Display translucent FPS, latency and packet loss in the top-left corner": "在串流畫面左上角以半透明小字顯示幀率、延遲與遺失率",
+  "HUD ON": "HUD 開",
+  "HUD OFF": "HUD 關",
+  "Current video profile": "目前畫質配置",
+  "Playback settings": "播放設定",
+  "Controller & touch": "手把與觸控",
+  "Stream profile applies on next connection": "解析度、幀率與編碼將在下次開啟串流時生效",
+  "Collapse toolbar": "收起選單",
+  "latency": "延遲"
 }

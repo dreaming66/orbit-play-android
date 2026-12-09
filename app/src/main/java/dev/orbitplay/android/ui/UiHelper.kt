@@ -2,18 +2,19 @@ package dev.orbitplay.android.ui
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.graphics.Typeface
-import android.os.Build
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
 import dev.orbitplay.android.R
 import dev.orbitplay.android.i18n.OrbitI18n.tr
 import dev.orbitplay.android.service.OrbitStage
@@ -30,15 +31,21 @@ object UiHelper {
         OrbitStage.RECOVERY -> tr("Stage: Recovery review")
         OrbitStage.SETUP_UNAVAILABLE -> tr("Stage: Setup unavailable")
     }
-    val BG = Color.parseColor("#352334")
-    val PANEL = Color.parseColor("#432E42")
-    val CARD = Color.parseColor("#2A1A29")
-    val CREAM = Color.parseColor("#F4EBD4")
-    val YELLOW = Color.parseColor("#F0EF64")
-    val MUTED = Color.parseColor("#D1BECD")
-    val LINE = Color.parseColor("#776275")
-    val ERROR = Color.parseColor("#FFB49A")
-    val OK = Color.parseColor("#B7F4A5")
+
+    val BG = Color.parseColor("#0B0F19")
+    val PANEL = Color.parseColor("#131A29")
+    val CARD = Color.parseColor("#1A2337")
+    val CREAM = Color.parseColor("#F1F5F9")
+    val YELLOW = Color.parseColor("#38BDF8") // Accent cyan-blue
+    val AMBER = Color.parseColor("#FBBF24")
+    val ACCENT = Color.parseColor("#2563EB")
+    val MUTED = Color.parseColor("#94A3B8")
+    val LINE = Color.parseColor("#2A3754")
+    val ERROR = Color.parseColor("#FB7185")
+    val OK = Color.parseColor("#34D399")
+
+    private val SANS = Typeface.create("sans-serif", Typeface.NORMAL)
+    private val SANS_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     fun dp(context: Context, value: Int): Int =
         TypedValue.applyDimension(
@@ -47,17 +54,15 @@ object UiHelper {
             context.resources.displayMetrics
         ).toInt()
 
-    fun font(context: Context): Typeface? = try {
-        ResourcesCompat.getFont(context, R.font.pixelify_sans)
-    } catch (_: Exception) {
-        Typeface.MONOSPACE
-    }
+    fun font(context: Context): Typeface = SANS
+
+    fun mediumFont(): Typeface = SANS_MEDIUM
 
     fun titleText(context: Context, text: String, sizeSp: Float = 20f): TextView = TextView(context).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
         setTextColor(CREAM)
-        typeface = font(context)
+        typeface = SANS_MEDIUM
     }
 
     fun bodyText(context: Context, text: String, muted: Boolean = false, sizeSp: Float = 14f): TextView =
@@ -65,40 +70,94 @@ object UiHelper {
             this.text = text
             setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
             setTextColor(if (muted) MUTED else CREAM)
-            typeface = font(context)
+            typeface = SANS
+        }
+
+    fun monoText(context: Context, text: String, muted: Boolean = false, sizeSp: Float = 12f): TextView =
+        TextView(context).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+            setTextColor(if (muted) MUTED else CREAM)
+            typeface = Typeface.MONOSPACE
         }
 
     fun sectionLabel(context: Context, text: String): TextView = TextView(context).apply {
         this.text = text
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
         setTextColor(YELLOW)
-        typeface = font(context)
-        setPadding(0, dp(context, 10), 0, dp(context, 4))
+        typeface = SANS_MEDIUM
+        letterSpacing = 0.04f
+        setPadding(0, dp(context, 12), 0, dp(context, 6))
+    }
+
+    fun pillBadge(
+        context: Context,
+        text: String,
+        fgColor: Int = CREAM,
+        bgColor: Int = Color.parseColor("#1E293B"),
+        strokeColor: Int = LINE
+    ): TextView = TextView(context).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        setTextColor(fgColor)
+        typeface = SANS_MEDIUM
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        background = GradientDrawable().apply {
+            cornerRadius = dp(context, 999).toFloat()
+            setColor(bgColor)
+            setStroke(dp(context, 1), strokeColor)
+        }
+        setPadding(dp(context, 10), dp(context, 4), dp(context, 10), dp(context, 4))
+    }
+
+    fun updatePillBadge(
+        view: TextView,
+        text: String,
+        fgColor: Int,
+        bgColor: Int,
+        strokeColor: Int
+    ) {
+        view.text = text
+        view.setTextColor(fgColor)
+        (view.background as? GradientDrawable)?.apply {
+            setColor(bgColor)
+            setStroke(dp(view.context, 1), strokeColor)
+        }
     }
 
     fun panelContainer(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = ContextCompat.getDrawable(context, R.drawable.bitpress_panel)
-        val p = dp(context, 14)
+        val p = dp(context, 16)
+        setPadding(p, p, p, p)
+    }
+
+    fun heroCardContainer(context: Context): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = ContextCompat.getDrawable(context, R.drawable.orbit_hero_card)
+        val p = dp(context, 18)
         setPadding(p, p, p, p)
     }
 
     fun cardContainer(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = ContextCompat.getDrawable(context, R.drawable.bitpress_card)
-        val p = dp(context, 12)
+        val p = dp(context, 14)
         setPadding(p, p, p, p)
     }
 
     fun primaryButton(context: Context, text: String, onClick: () -> Unit): Button = Button(context).apply {
         this.text = text
         isAllCaps = false
-        setTextColor(BG)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        typeface = font(context)
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+        typeface = SANS_MEDIUM
+        stateListAnimator = null
+        elevation = 0f
         background = ContextCompat.getDrawable(context, R.drawable.bitpress_btn_primary)
-        val h = dp(context, 16)
-        val v = dp(context, 10)
+        val h = dp(context, 18)
+        val v = dp(context, 12)
         setPadding(h, v, h, v)
         isFocusable = true
         setOnClickListener { onClick() }
@@ -108,13 +167,52 @@ object UiHelper {
         this.text = text
         isAllCaps = false
         setTextColor(CREAM)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        typeface = font(context)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+        typeface = SANS_MEDIUM
+        stateListAnimator = null
+        elevation = 0f
         background = ContextCompat.getDrawable(context, R.drawable.bitpress_btn_secondary)
         val h = dp(context, 14)
-        val v = dp(context, 9)
+        val v = dp(context, 10)
         setPadding(h, v, h, v)
         isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    fun actionTileButton(
+        context: Context,
+        title: String,
+        subtitleViewOut: ((TextView) -> Unit)? = null,
+        onClick: () -> Unit
+    ): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = ContextCompat.getDrawable(context, R.drawable.bitpress_btn_secondary)
+        val h = dp(context, 14)
+        val v = dp(context, 13)
+        setPadding(h, v, h, v)
+        isClickable = true
+        isFocusable = true
+
+        val tView = TextView(context).apply {
+            text = title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            setTextColor(CREAM)
+            typeface = SANS_MEDIUM
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val subView = TextView(context).apply {
+            text = ""
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextColor(MUTED)
+            typeface = SANS
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(context, 3), 0, 0)
+        }
+        addView(tView)
+        addView(subView)
+        subtitleViewOut?.invoke(subView)
         setOnClickListener { onClick() }
     }
 
@@ -130,10 +228,10 @@ object UiHelper {
         setTextColor(CREAM)
         setHintTextColor(MUTED)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        typeface = font(context)
+        typeface = SANS
         background = ContextCompat.getDrawable(context, R.drawable.bitpress_input)
-        val h = dp(context, 12)
-        val v = dp(context, 10)
+        val h = dp(context, 14)
+        val v = dp(context, 11)
         setPadding(h, v, h, v)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -151,24 +249,110 @@ object UiHelper {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val v = dp(context, 6)
+            val v = dp(context, 8)
             setPadding(0, v, 0, v)
         }
         val textCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(context, 12)
+            }
         }
-        textCol.addView(bodyText(context, label, muted = false, sizeSp = 14f))
+        textCol.addView(bodyText(context, label, muted = false, sizeSp = 14f).apply { typeface = SANS_MEDIUM })
         if (!subtitle.isNullOrBlank()) {
-            textCol.addView(bodyText(context, subtitle, muted = true, sizeSp = 12f))
+            textCol.addView(bodyText(context, subtitle, muted = true, sizeSp = 12f).apply {
+                setPadding(0, dp(context, 2), 0, 0)
+            })
         }
+        val states = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf()
+        )
         val sw = Switch(context).apply {
             isChecked = checked
+            thumbTintList = ColorStateList(states, intArrayOf(Color.WHITE, Color.parseColor("#CBD5E1")))
+            trackTintList = ColorStateList(states, intArrayOf(Color.parseColor("#2563EB"), Color.parseColor("#334155")))
             setOnCheckedChangeListener { _, isChecked -> onChanged(isChecked) }
         }
+        row.setOnClickListener { sw.toggle() }
         row.addView(textCol)
         row.addView(sw)
         return row to sw
+    }
+
+    /**
+     * Segmented pill/chip selector that highlights the active choice cleanly and immediately
+     * invokes [onSelected] on every user tap without Spinner state/callback race bugs.
+     */
+    fun <T> segmentedSelector(
+        context: Context,
+        label: String,
+        items: List<T>,
+        selected: T,
+        labelOf: (T) -> String,
+        onSelected: (T) -> Unit
+    ): LinearLayout {
+        val wrapper = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val v = dp(context, 6)
+            setPadding(0, v, 0, v)
+        }
+        wrapper.addView(bodyText(context, label, muted = false, sizeSp = 13.5f).apply {
+            typeface = SANS_MEDIUM
+            setPadding(0, 0, 0, dp(context, 6))
+        })
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        var current = selected
+        val chips = mutableListOf<Pair<T, TextView>>()
+
+        fun refreshChips() {
+            for ((item, tv) in chips) {
+                val active = item == current
+                tv.background = ContextCompat.getDrawable(
+                    context,
+                    if (active) R.drawable.orbit_chip_selected else R.drawable.orbit_chip_unselected
+                )
+                tv.setTextColor(if (active) Color.WHITE else MUTED)
+                tv.typeface = if (active) SANS_MEDIUM else SANS
+            }
+        }
+
+        items.forEachIndexed { idx, item ->
+            val chip = TextView(context).apply {
+                text = labelOf(item)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                val h = dp(context, 10)
+                val v = dp(context, 9)
+                setPadding(h, v, h, v)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (current != item) {
+                        current = item
+                        refreshChips()
+                        onSelected(item)
+                    }
+                }
+            }
+            chips += item to chip
+            row.addView(
+                chip,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx < items.lastIndex) marginEnd = dp(context, 6)
+                }
+            )
+        }
+        refreshChips()
+        wrapper.addView(row)
+        return wrapper
     }
 
     fun <T> optionSpinner(
@@ -182,12 +366,16 @@ object UiHelper {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val v = dp(context, 5)
+            val v = dp(context, 6)
             setPadding(0, v, 0, v)
         }
         val tv = bodyText(context, label, muted = false, sizeSp = 14f).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            typeface = SANS_MEDIUM
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(context, 10)
+            }
         }
+        val safeIdx = selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
         val spinner = Spinner(context).apply {
             background = ContextCompat.getDrawable(context, R.drawable.bitpress_btn_secondary)
             val adapter = object : ArrayAdapter<String>(
@@ -198,8 +386,9 @@ object UiHelper {
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val v = super.getView(position, convertView, parent) as TextView
                     v.setTextColor(CREAM)
-                    v.typeface = font(context)
+                    v.typeface = SANS_MEDIUM
                     v.textSize = 13f
+                    v.setPadding(dp(context, 10), dp(context, 6), dp(context, 10), dp(context, 6))
                     return v
                 }
 
@@ -207,7 +396,7 @@ object UiHelper {
                     val v = super.getDropDownView(position, convertView, parent) as TextView
                     v.setBackgroundColor(PANEL)
                     v.setTextColor(if (position == selectedItemPosition) YELLOW else CREAM)
-                    v.typeface = font(context)
+                    v.typeface = SANS
                     v.textSize = 14f
                     val p = dp(context, 12)
                     v.setPadding(p, p, p, p)
@@ -215,14 +404,12 @@ object UiHelper {
                 }
             }
             this.adapter = adapter
-            setSelection(selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), false)
-            var first = true
+            setSelection(safeIdx, false)
+            var lastSelected = safeIdx
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                    if (first) {
-                        first = false
-                        return
-                    }
+                    if (pos == lastSelected) return
+                    lastSelected = pos
                     if (pos in items.indices) onSelected(pos, items[pos])
                 }
 
@@ -244,18 +431,26 @@ object UiHelper {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(context, R.drawable.bitpress_panel)
-            val p = dp(context, 16)
+            val p = dp(context, 18)
             setPadding(p, p, p, p)
         }
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(context, 10))
+            setPadding(0, 0, 0, dp(context, 12))
         }
         header.addView(titleText(context, title, 18f).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         root.addView(header)
+
+        val divider = View(context).apply {
+            setBackgroundColor(LINE)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 1)).apply {
+                bottomMargin = dp(context, 10)
+            }
+        }
+        root.addView(divider)
 
         val scroll = ScrollView(context).apply {
             isFillViewport = false
@@ -275,11 +470,17 @@ object UiHelper {
         val closeBtn = secondaryButton(context, closeLabel) {
             onClose?.invoke()
             dialog.dismiss()
+        }.apply {
+            setPadding(dp(context, 14), dp(context, 7), dp(context, 14), dp(context, 7))
         }
         header.addView(closeBtn)
 
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.show()
+        dialog.window?.let { w ->
+            val maxW = (context.resources.displayMetrics.widthPixels * 0.92).toInt()
+            w.setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         return dialog
     }
 

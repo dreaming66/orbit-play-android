@@ -834,9 +834,10 @@ JNIEXPORT void JNICALL JNI_FCN(sessionGetVideoStats)(JNIEnv *env, jobject obj, j
 	if(!session || !out_array || E->GetArrayLength(env, out_array) < 4)
 		return;
 	double fps = 0.0;
+	double decode_ms = 0.0;
 	uint64_t frames = 0;
 	bool is_hw = true;
-	android_chiaki_video_decoder_get_stats(&session->video_decoder, &fps, &frames, &is_hw);
+	android_chiaki_video_decoder_get_stats(&session->video_decoder, &fps, &frames, &is_hw, &decode_ms);
 
 	uint64_t rx = 0, lost = 0;
 	chiaki_packet_stats_get(&session->session.stream_connection.packet_stats, true, &rx, &lost);
@@ -846,13 +847,16 @@ JNIEXPORT void JNICALL JNI_FCN(sessionGetVideoStats)(JNIEnv *env, jobject obj, j
 	else if(rx == 0 && lost == 0)
 		session->last_packet_loss = session->last_packet_loss * 0.5;
 
-	jdouble values[4] = {
+	jint len = E->GetArrayLength(env, out_array);
+	jdouble values[6] = {
 		fps,
 		session->last_packet_loss,
 		(jdouble)frames,
-		is_hw ? 1.0 : 0.0
+		is_hw ? 1.0 : 0.0,
+		decode_ms,
+		(double)session->session.rtt_us / 1000.0
 	};
-	E->SetDoubleArrayRegion(env, out_array, 0, 4, values);
+	E->SetDoubleArrayRegion(env, out_array, 0, len < 6 ? len : 6, values);
 }
 
 JNIEXPORT void JNICALL JNI_FCN(sessionSetControllerState)(JNIEnv *env, jobject obj, jlong ptr, jobject controller_state_java)

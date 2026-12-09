@@ -65,6 +65,7 @@ data class PlaybackSettings(
     val disableVideo: Boolean = false,
     val enableIdrOnFecFailure: Boolean = true,
     val packetLossMax: Double = 0.05,
+    val showHud: Boolean = true,
     val onScreenControls: Boolean = false,
     val touchpadOnly: Boolean = false,
     val motionEnabled: Boolean = true,

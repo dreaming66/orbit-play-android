@@ -30,6 +30,8 @@ typedef struct android_chiaki_video_decoder_t
 	atomic_uint_fast64_t frames_decoded;
 	atomic_uint_fast64_t frames_window_count;
 	atomic_uint_fast64_t window_start_ms;
+	atomic_uint_fast64_t submit_us[64];
+	atomic_uint_fast64_t decode_us_ema;
 	double last_fps;
 } AndroidChiakiVideoDecoder;
 
@@ -37,6 +39,6 @@ ChiakiErrorCode android_chiaki_video_decoder_init(AndroidChiakiVideoDecoder *dec
 void android_chiaki_video_decoder_fini(AndroidChiakiVideoDecoder *decoder);
 void android_chiaki_video_decoder_set_surface(AndroidChiakiVideoDecoder *decoder, JNIEnv *env, jobject surface);
 bool android_chiaki_video_decoder_video_sample(uint8_t *buf, size_t buf_size, int32_t frames_lost, bool frame_recovered, void *user);
-void android_chiaki_video_decoder_get_stats(AndroidChiakiVideoDecoder *decoder, double *fps_out, uint64_t *frames_out, bool *is_hardware_out);
+void android_chiaki_video_decoder_get_stats(AndroidChiakiVideoDecoder *decoder, double *fps_out, uint64_t *frames_out, bool *is_hardware_out, double *decode_ms_out);
 
 #endif

@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bitpress_bg">#352334</color>
-    <color name="bitpress_panel">#432E42</color>
-    <color name="bitpress_card">#2A1A29</color>
-    <color name="bitpress_cream">#F4EBD4</color>
-    <color name="bitpress_yellow">#F0EF64</color>
-    <color name="bitpress_muted">#D1BECD</color>
-    <color name="bitpress_line">#776275</color>
-    <color name="bitpress_error">#FFB49A</color>
-    <color name="bitpress_ok">#B7F4A5</color>
+    <color name="bitpress_bg">#0B0F19</color>
+    <color name="bitpress_panel">#131A29</color>
+    <color name="bitpress_card">#1A2337</color>
+    <color name="bitpress_cream">#F1F5F9</color>
+    <color name="bitpress_yellow">#38BDF8</color>
+    <color name="bitpress_muted">#94A3B8</color>
+    <color name="bitpress_line">#2A3754</color>
+    <color name="bitpress_error">#FB7185</color>
+    <color name="bitpress_ok">#34D399</color>
+    <color name="orbit_accent">#2563EB</color>
+    <color name="orbit_accent_bright">#3B82F6</color>
+    <color name="orbit_amber">#FBBF24</color>
+    <color name="orbit_glass">#CC111827</color>
 </resources>

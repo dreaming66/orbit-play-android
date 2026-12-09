@@ -107,6 +107,7 @@ class OrbitStore(context: Context) {
             disableVideo = obj.optBoolean("disable_video", false),
             enableIdrOnFecFailure = obj.optBoolean("idr_on_fec_failure", true),
             packetLossMax = obj.optDouble("packet_loss_max", 0.05).coerceIn(0.01, 1.0),
+            showHud = obj.optBoolean("show_hud", true),
             onScreenControls = obj.optBoolean("on_screen_controls", false),
             touchpadOnly = obj.optBoolean("touchpad_only", false),
             motionEnabled = obj.optBoolean("motion_enabled", true),
@@ -136,6 +137,7 @@ class OrbitStore(context: Context) {
             .put("disable_video", s.disableVideo)
             .put("idr_on_fec_failure", s.enableIdrOnFecFailure)
             .put("packet_loss_max", s.packetLossMax)
+            .put("show_hud", s.showHud)
             .put("on_screen_controls", s.onScreenControls)
             .put("touchpad_only", s.touchpadOnly)
             .put("motion_enabled", s.motionEnabled)

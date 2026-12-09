@@ -1,7 +1,9 @@
 package dev.orbitplay.android.ui
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -17,10 +19,10 @@ import androidx.lifecycle.lifecycleScope
 import dev.orbitplay.android.OrbitPlayApp
 import dev.orbitplay.android.R
 import dev.orbitplay.android.data.StreamCodec
+import dev.orbitplay.android.i18n.OrbitI18n
 import dev.orbitplay.android.i18n.OrbitI18n.tr
 import dev.orbitplay.android.input.BluetoothControllerManager
 import dev.orbitplay.android.input.DualSenseUsbManager
-import dev.orbitplay.android.lib.Codec
 import dev.orbitplay.android.lib.ConnectInfo
 import dev.orbitplay.android.lib.ConnectVideoProfile
 import dev.orbitplay.android.protocol.FlowException
@@ -36,22 +38,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var usbDualSense: DualSenseUsbManager
     private lateinit var controllerManager: BluetoothControllerManager
 
+    private lateinit var routePillView: TextView
     private lateinit var consoleStatusView: TextView
+    private lateinit var stagePillView: TextView
     private lateinit var controllerStatusView: TextView
+    private lateinit var streamProfileView: TextView
+    private lateinit var hudPillView: TextView
     private lateinit var updateBannerView: TextView
     private lateinit var messageBannerView: TextView
 
     private lateinit var startPlayBtn: Button
-    private lateinit var playbackBtn: Button
-    private lateinit var controlsBtn: Button
-    private lateinit var consoleSetupBtn: Button
-    private lateinit var settingsBtn: Button
+    private lateinit var playbackSubView: TextView
+    private lateinit var controlsSubView: TextView
+    private lateinit var setupSubView: TextView
+    private lateinit var settingsSubView: TextView
     private lateinit var helperExportBtn: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Ensure service & OrbitI18n are initialized before building any UI labels
         service.uiState.value
         usbDualSense = DualSenseUsbManager(this)
         controllerManager = BluetoothControllerManager(this, usbDualSense)
@@ -103,124 +108,177 @@ class MainActivity : AppCompatActivity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val p = UiHelper.dp(this@MainActivity, 18)
-            setPadding(p, p, p, p)
+            val h = UiHelper.dp(this@MainActivity, 18)
+            val v = UiHelper.dp(this@MainActivity, 16)
+            setPadding(h, v, h, v)
         }
 
-        // Brand Header with Bit Press artwork
+        // ---- Header ----
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
         }
         val mark = ImageView(this).apply {
             setImageResource(R.drawable.orbit_mark)
-            val sz = UiHelper.dp(this@MainActivity, 44)
+            val sz = UiHelper.dp(this@MainActivity, 42)
             layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
                 marginEnd = UiHelper.dp(this@MainActivity, 12)
             }
         }
-        val wordmark = ImageView(this).apply {
-            setImageResource(R.drawable.orbit_play_wordmark)
-            adjustViewBounds = true
-            layoutParams = LinearLayout.LayoutParams(
-                UiHelper.dp(this@MainActivity, 210),
-                UiHelper.dp(this@MainActivity, 44)
-            )
-            scaleType = ImageView.ScaleType.FIT_START
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        header.addView(mark)
-        header.addView(wordmark)
-        content.addView(header)
-
-        content.addView(UiHelper.space(this, 8))
-        content.addView(
+        titleCol.addView(UiHelper.titleText(this, "Orbit Play", 21f))
+        titleCol.addView(
             UiHelper.bodyText(
                 this,
                 tr("PS5 & PS4 Remote Play • Orbit Link • DualSense"),
                 muted = true,
-                sizeSp = 13f
+                sizeSp = 11.5f
             )
         )
+        routePillView = UiHelper.pillBadge(this, tr("LAN"))
+        header.addView(mark)
+        header.addView(titleCol)
+        header.addView(routePillView)
+        content.addView(header)
 
         content.addView(UiHelper.space(this, 10))
 
-        // Update notice banner
-        updateBannerView = UiHelper.bodyText(this, "", muted = false, sizeSp = 13f).apply {
-            setTextColor(UiHelper.YELLOW)
+        updateBannerView = UiHelper.bodyText(this, "", muted = false, sizeSp = 12.5f).apply {
+            setTextColor(UiHelper.AMBER)
             visibility = View.GONE
             setPadding(0, 0, 0, UiHelper.dp(this@MainActivity, 8))
         }
         content.addView(updateBannerView)
 
-        // Status Card
-        val statusCard = UiHelper.panelContainer(this)
-        consoleStatusView = UiHelper.titleText(this, "", 16f)
-        controllerStatusView = UiHelper.bodyText(this, "", muted = true, sizeSp = 13f)
-        messageBannerView = UiHelper.bodyText(this, "", muted = false, sizeSp = 13f).apply {
-            setTextColor(UiHelper.MUTED)
-            setPadding(0, UiHelper.dp(this@MainActivity, 6), 0, 0)
+        // ---- Hero Console Card ----
+        val heroCard = UiHelper.heroCardContainer(this)
+        val heroTop = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        statusCard.addView(consoleStatusView)
-        statusCard.addView(UiHelper.space(this, 4))
-        statusCard.addView(controllerStatusView)
-        statusCard.addView(messageBannerView)
-        content.addView(statusCard)
+        consoleStatusView = UiHelper.titleText(this, "", 17f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = UiHelper.dp(this@MainActivity, 8)
+            }
+        }
+        stagePillView = UiHelper.pillBadge(this, "")
+        heroTop.addView(consoleStatusView)
+        heroTop.addView(stagePillView)
+        heroCard.addView(heroTop)
 
-        content.addView(UiHelper.space(this, 16))
+        messageBannerView = UiHelper.bodyText(this, "", muted = true, sizeSp = 13f).apply {
+            setPadding(0, UiHelper.dp(this@MainActivity, 6), 0, UiHelper.dp(this@MainActivity, 10))
+        }
+        heroCard.addView(messageBannerView)
 
-        // Main Action Panel
-        val menuPanel = UiHelper.panelContainer(this)
+        controllerStatusView = UiHelper.bodyText(this, "", muted = true, sizeSp = 12.5f).apply {
+            setPadding(0, 0, 0, UiHelper.dp(this@MainActivity, 10))
+        }
+        heroCard.addView(controllerStatusView)
+
+        val profileStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = getDrawable(R.drawable.bitpress_card)
+            val pH = UiHelper.dp(this@MainActivity, 12)
+            val pV = UiHelper.dp(this@MainActivity, 9)
+            setPadding(pH, pV, pH, pV)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { PlaybackDialog.show(this@MainActivity, service) }
+        }
+        streamProfileView = UiHelper.monoText(this, "", muted = false, sizeSp = 12f).apply {
+            setTextColor(UiHelper.YELLOW)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        hudPillView = UiHelper.pillBadge(this, "")
+        profileStrip.addView(streamProfileView)
+        profileStrip.addView(hudPillView)
+        heroCard.addView(profileStrip)
+
+        content.addView(heroCard)
+        content.addView(UiHelper.space(this, 14))
+
+        // ---- Primary CTA ----
         startPlayBtn = UiHelper.primaryButton(this, tr("Start playing")) {
             launchStream()
+        }.apply {
+            minHeight = UiHelper.dp(this@MainActivity, 54)
         }
-        menuPanel.addView(startPlayBtn)
-        menuPanel.addView(UiHelper.space(this, 10))
+        content.addView(startPlayBtn, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        content.addView(UiHelper.space(this, 12))
 
+        // ---- 2x2 Quick Action Grid ----
         val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        playbackBtn = UiHelper.secondaryButton(this, tr("Playback")) {
-            PlaybackDialog.show(this, service)
-        }.apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        controlsBtn = UiHelper.secondaryButton(this, tr("Controls")) {
-            ControlsDialog.show(this, service, controllerManager, lifecycleScope)
-        }.apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        row1.addView(playbackBtn)
+        val playbackTile = UiHelper.actionTileButton(
+            this,
+            tr("Playback"),
+            subtitleViewOut = { playbackSubView = it }
+        ) { PlaybackDialog.show(this, service) }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val controlsTile = UiHelper.actionTileButton(
+            this,
+            tr("Controls"),
+            subtitleViewOut = { controlsSubView = it }
+        ) { ControlsDialog.show(this, service, controllerManager, lifecycleScope) }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        row1.addView(playbackTile)
         row1.addView(UiHelper.space(this, 1).apply {
-            layoutParams = LinearLayout.LayoutParams(UiHelper.dp(this@MainActivity, 8), 1)
+            layoutParams = LinearLayout.LayoutParams(UiHelper.dp(this@MainActivity, 10), 1)
         })
-        row1.addView(controlsBtn)
-        menuPanel.addView(row1)
-        menuPanel.addView(UiHelper.space(this, 8))
+        row1.addView(controlsTile)
+        content.addView(row1)
+        content.addView(UiHelper.space(this, 10))
 
         val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        consoleSetupBtn = UiHelper.secondaryButton(this, tr("Console setup")) {
-            ConsoleSetupDialog.show(this, service, lifecycleScope)
-        }.apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        settingsBtn = UiHelper.secondaryButton(this, tr("Settings")) {
-            SettingsDialog.show(this, service) { recreate() }
-        }.apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        row2.addView(consoleSetupBtn)
+        val setupTile = UiHelper.actionTileButton(
+            this,
+            tr("Console setup"),
+            subtitleViewOut = { setupSubView = it }
+        ) { ConsoleSetupDialog.show(this, service, lifecycleScope) }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val settingsTile = UiHelper.actionTileButton(
+            this,
+            tr("Settings"),
+            subtitleViewOut = { settingsSubView = it }
+        ) { SettingsDialog.show(this, service) { recreate() } }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        row2.addView(setupTile)
         row2.addView(UiHelper.space(this, 1).apply {
-            layoutParams = LinearLayout.LayoutParams(UiHelper.dp(this@MainActivity, 8), 1)
+            layoutParams = LinearLayout.LayoutParams(UiHelper.dp(this@MainActivity, 10), 1)
         })
-        row2.addView(settingsBtn)
-        menuPanel.addView(row2)
-        menuPanel.addView(UiHelper.space(this, 8))
+        row2.addView(settingsTile)
+        content.addView(row2)
+
+        content.addView(UiHelper.space(this, 14))
 
         helperExportBtn = UiHelper.secondaryButton(this, tr("Get PS5 helper (orbit-play.elf)")) {
             val file = service.exportHelperElfFile(cacheDir)
             ConsoleSetupDialog.shareGeneratedFile(this, file, "application/octet-stream")
         }
-        menuPanel.addView(helperExportBtn)
-        content.addView(menuPanel)
+        content.addView(helperExportBtn, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
 
-        content.addView(UiHelper.space(this, 12))
+        content.addView(UiHelper.space(this, 14))
         content.addView(
             UiHelper.bodyText(
                 this,
                 tr("Orbit Play Android v{version} • chiaki-ng Engine", "version" to service.uiState.value.version),
                 muted = true,
-                sizeSp = 12f
-            )
+                sizeSp = 11.5f
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         )
 
         scroll.addView(content)
@@ -232,19 +290,63 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             service.uiState.collectLatest { st ->
                 val reg = st.activeRegistration
-                val routeTag = when {
-                    st.linkInfo.online -> " • ${tr("Orbit Link")}" +
-                        (st.linkInfo.rttMs?.let { " (${it}ms)" } ?: "")
-                    st.host.isNotBlank() -> " • ${tr("Home LAN")}"
-                    else -> ""
-                }
-                consoleStatusView.text = if (reg != null) {
-                    val user = st.user ?: reg.nickname
-                    "${tr("Ready")}: $user @ ${st.host.ifBlank { reg.host }}$routeTag"
-                } else if (st.host.isNotBlank()) {
-                    "${tr("Console")}: ${st.host} (${UiHelper.stageLabel(st.stage)})"
+                val targetHost = st.host.ifBlank { reg?.host.orEmpty() }
+
+                if (st.linkInfo.online) {
+                    val rtt = st.linkInfo.rttMs?.let { " ${it}ms" } ?: ""
+                    UiHelper.updatePillBadge(
+                        routePillView,
+                        "${tr("Orbit Link")}$rtt",
+                        UiHelper.OK,
+                        Color.parseColor("#0F2D24"),
+                        Color.parseColor("#10B981")
+                    )
+                } else if (targetHost.isNotBlank()) {
+                    UiHelper.updatePillBadge(
+                        routePillView,
+                        tr("Home LAN"),
+                        UiHelper.YELLOW,
+                        Color.parseColor("#11263C"),
+                        Color.parseColor("#0284C7")
+                    )
                 } else {
-                    tr("No console configured yet")
+                    UiHelper.updatePillBadge(
+                        routePillView,
+                        tr("No host"),
+                        UiHelper.MUTED,
+                        Color.parseColor("#1E293B"),
+                        UiHelper.LINE
+                    )
+                }
+
+                if (reg != null) {
+                    val user = st.user ?: reg.nickname
+                    consoleStatusView.text = "$user @ $targetHost"
+                    UiHelper.updatePillBadge(
+                        stagePillView,
+                        tr("Ready"),
+                        UiHelper.OK,
+                        Color.parseColor("#0F2D24"),
+                        Color.parseColor("#10B981")
+                    )
+                } else if (st.host.isNotBlank()) {
+                    consoleStatusView.text = st.host
+                    UiHelper.updatePillBadge(
+                        stagePillView,
+                        UiHelper.stageLabel(st.stage),
+                        UiHelper.AMBER,
+                        Color.parseColor("#2B2112"),
+                        Color.parseColor("#D97706")
+                    )
+                } else {
+                    consoleStatusView.text = tr("No console configured yet")
+                    UiHelper.updatePillBadge(
+                        stagePillView,
+                        UiHelper.stageLabel(st.stage),
+                        UiHelper.MUTED,
+                        Color.parseColor("#1E293B"),
+                        UiHelper.LINE
+                    )
                 }
 
                 val err = st.error
@@ -259,6 +361,38 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
+                val s = st.settings
+                val codecName = when (s.codec) {
+                    StreamCodec.H264 -> "H.264"
+                    StreamCodec.HEVC -> "HEVC"
+                    StreamCodec.HEVC_HDR -> "HEVC HDR"
+                }
+                val profileSummary = "${s.resolution}p • ${s.fps}fps • $codecName • ${s.bitrateKbps / 1000} Mbps"
+                streamProfileView.text = profileSummary
+                playbackSubView.text = profileSummary
+
+                if (s.showHud) {
+                    UiHelper.updatePillBadge(
+                        hudPillView,
+                        tr("HUD ON"),
+                        UiHelper.OK,
+                        Color.parseColor("#0F2D24"),
+                        Color.parseColor("#10B981")
+                    )
+                } else {
+                    UiHelper.updatePillBadge(
+                        hudPillView,
+                        tr("HUD OFF"),
+                        UiHelper.MUTED,
+                        Color.parseColor("#1E293B"),
+                        UiHelper.LINE
+                    )
+                }
+
+                setupSubView.text = targetHost.ifBlank { tr("Not paired") }
+                val langLabel = OrbitI18n.LANGUAGES.firstOrNull { it.code == st.languageCode }?.displayName ?: st.languageCode
+                settingsSubView.text = "${if (s.showHud) tr("HUD ON") else tr("HUD OFF")} • $langLabel"
+
                 if (!st.availableUpdateVersion.isNullOrBlank()) {
                     updateBannerView.text = "${tr("New version available")}: v${st.availableUpdateVersion}"
                     updateBannerView.visibility = View.VISIBLE
@@ -271,11 +405,16 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             controllerManager.snapshot.collectLatest { snap ->
                 val active = snap.active
-                controllerStatusView.text = if (active != null) {
+                if (active != null) {
                     val bat = active.batteryPercent?.let { " • $it%" } ?: ""
-                    "${tr("Controller")}: ${active.name} (${tr(active.transport)}$bat)"
+                    val label = "${active.name} (${tr(active.transport)}$bat)"
+                    controllerStatusView.text = "${tr("Controller")}: $label"
+                    controllerStatusView.setTextColor(UiHelper.CREAM)
+                    controlsSubView.text = label
                 } else {
-                    tr("Controller: None attached (Touch overlay available)")
+                    controllerStatusView.text = tr("Controller: None attached (Touch overlay available)")
+                    controllerStatusView.setTextColor(UiHelper.MUTED)
+                    controlsSubView.text = tr("Touchpad")
                 }
             }
         }

@@ -20,6 +20,13 @@ static uint64_t monotonic_ms(void)
 	return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000ULL);
 }
 
+static uint64_t monotonic_us(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (uint64_t)ts.tv_sec * 1000000ULL + (uint64_t)(ts.tv_nsec / 1000ULL);
+}
+
 static void *android_chiaki_video_decoder_output_thread_func(void *user);
 
 ChiakiErrorCode android_chiaki_video_decoder_init(AndroidChiakiVideoDecoder *decoder, ChiakiLog *log, int32_t target_width, int32_t target_height, ChiakiCodec codec, bool hardware_decoding)
@@ -37,6 +44,9 @@ ChiakiErrorCode android_chiaki_video_decoder_init(AndroidChiakiVideoDecoder *dec
 	atomic_init(&decoder->frames_decoded, 0);
 	atomic_init(&decoder->frames_window_count, 0);
 	atomic_init(&decoder->window_start_ms, monotonic_ms());
+	for(size_t i = 0; i < 64; i++)
+		atomic_init(&decoder->submit_us[i], 0);
+	atomic_init(&decoder->decode_us_ema, 0);
 	decoder->last_fps = 0.0;
 	return chiaki_mutex_init(&decoder->codec_mutex, false);
 }
@@ -221,7 +231,9 @@ bool android_chiaki_video_decoder_video_sample(uint8_t *buf, size_t buf_size, in
 		if(codec_sample_size > codec_buf_size)
 			codec_sample_size = codec_buf_size;
 		memcpy(codec_buf, buf, codec_sample_size);
-		media_status_t qr = AMediaCodec_queueInputBuffer(decoder->codec, (size_t)codec_buf_index, 0, codec_sample_size, decoder->timestamp_cur++, 0);
+		uint64_t pts = decoder->timestamp_cur++;
+		atomic_store_explicit(&decoder->submit_us[pts & 63U], monotonic_us(), memory_order_relaxed);
+		media_status_t qr = AMediaCodec_queueInputBuffer(decoder->codec, (size_t)codec_buf_index, 0, codec_sample_size, pts, 0);
 		if(qr != AMEDIA_OK)
 			CHIAKI_LOGE(decoder->log, "AMediaCodec_queueInputBuffer() failed: %d", (int)qr);
 		buf += codec_sample_size;
@@ -272,6 +284,15 @@ static void *android_chiaki_video_decoder_output_thread_func(void *user)
 			AMediaCodec_releaseOutputBuffer(decoder->codec, (size_t)status, render);
 			if(render)
 			{
+				uint64_t sub_us = atomic_load_explicit(&decoder->submit_us[((uint64_t)info.presentationTimeUs) & 63U], memory_order_relaxed);
+				uint64_t now_us = monotonic_us();
+				if(sub_us > 0 && now_us >= sub_us && (now_us - sub_us) < 250000ULL)
+				{
+					uint64_t delta = now_us - sub_us;
+					uint64_t prev = atomic_load_explicit(&decoder->decode_us_ema, memory_order_relaxed);
+					uint64_t next = prev == 0 ? delta : (prev * 7ULL + delta) / 8ULL;
+					atomic_store_explicit(&decoder->decode_us_ema, next, memory_order_relaxed);
+				}
 				atomic_fetch_add(&decoder->frames_decoded, 1);
 				atomic_fetch_add(&decoder->frames_window_count, 1);
 			}
@@ -291,7 +312,7 @@ static void *android_chiaki_video_decoder_output_thread_func(void *user)
 	return NULL;
 }
 
-void android_chiaki_video_decoder_get_stats(AndroidChiakiVideoDecoder *decoder, double *fps_out, uint64_t *frames_out, bool *is_hardware_out)
+void android_chiaki_video_decoder_get_stats(AndroidChiakiVideoDecoder *decoder, double *fps_out, uint64_t *frames_out, bool *is_hardware_out, double *decode_ms_out)
 {
 	uint64_t now = monotonic_ms();
 	uint64_t start = atomic_load(&decoder->window_start_ms);
@@ -308,4 +329,6 @@ void android_chiaki_video_decoder_get_stats(AndroidChiakiVideoDecoder *decoder, 
 		*frames_out = atomic_load(&decoder->frames_decoded);
 	if(is_hardware_out)
 		*is_hardware_out = !decoder->using_software_fallback;
+	if(decode_ms_out)
+		*decode_ms_out = (double)atomic_load_explicit(&decoder->decode_us_ema, memory_order_relaxed) / 1000.0;
 }

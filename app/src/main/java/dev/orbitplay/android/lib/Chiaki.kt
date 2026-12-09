@@ -334,7 +334,9 @@ data class VideoStats(
     val fps: Double,
     val packetLoss: Double,
     val framesDecoded: Long,
-    val isHardwareDecoder: Boolean
+    val isHardwareDecoder: Boolean,
+    val decodeMs: Double = 0.0,
+    val rttMs: Double = 0.0
 )
 
 sealed class Event
@@ -448,10 +450,10 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean) {
         ErrorCode(if (nativePtr != 0L) ChiakiNative.sessionRequestIdr(nativePtr) else 1)
 
     fun getVideoStats(): VideoStats {
-        if (nativePtr == 0L) return VideoStats(0.0, 0.0, 0L, true)
-        val arr = DoubleArray(4)
+        if (nativePtr == 0L) return VideoStats(0.0, 0.0, 0L, true, 0.0, 0.0)
+        val arr = DoubleArray(6)
         ChiakiNative.sessionGetVideoStats(nativePtr, arr)
-        return VideoStats(arr[0], arr[1], arr[2].toLong(), arr[3] >= 0.5)
+        return VideoStats(arr[0], arr[1], arr[2].toLong(), arr[3] >= 0.5, arr[4], arr[5])
     }
 
     fun setControllerState(controllerState: ControllerState) {

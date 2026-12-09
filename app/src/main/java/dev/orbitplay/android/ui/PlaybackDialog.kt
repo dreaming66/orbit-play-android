@@ -1,6 +1,8 @@
 package dev.orbitplay.android.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import dev.orbitplay.android.data.PictureMode
@@ -17,63 +19,67 @@ object PlaybackDialog {
             service.updateSettings(s)
         }
 
+        // ---- Video Card ----
         box.addView(UiHelper.sectionLabel(context, tr("Video")))
+        val videoCard = UiHelper.cardContainer(context)
 
         val resolutions = listOf(360, 540, 720, 1080)
-        box.addView(
-            UiHelper.optionSpinner(
+        val curRes = if (s.resolution in resolutions) s.resolution else 720
+        videoCard.addView(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Resolution"),
                 resolutions,
-                resolutions.indexOf(s.resolution).coerceAtLeast(2),
+                curRes,
                 labelOf = { "${it}p" }
-            ) { _, v ->
+            ) { v ->
                 s = s.copy(resolution = v)
                 save()
             }
         )
 
         val fpsOptions = listOf(30, 60)
-        box.addView(
-            UiHelper.optionSpinner(
+        val curFps = if (s.fps in fpsOptions) s.fps else 60
+        videoCard.addView(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Frame rate"),
                 fpsOptions,
-                fpsOptions.indexOf(s.fps).coerceAtLeast(1),
+                curFps,
                 labelOf = { "$it fps" }
-            ) { _, v ->
+            ) { v ->
                 s = s.copy(fps = v)
                 save()
             }
         )
 
         val codecs = listOf(StreamCodec.H264, StreamCodec.HEVC, StreamCodec.HEVC_HDR)
-        box.addView(
-            UiHelper.optionSpinner(
+        videoCard.addView(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Video codec"),
                 codecs,
-                codecs.indexOf(s.codec).coerceAtLeast(0),
+                s.codec,
                 labelOf = {
                     when (it) {
                         StreamCodec.H264 -> tr("H.264")
-                        StreamCodec.HEVC -> tr("H.265 (HEVC)")
-                        StreamCodec.HEVC_HDR -> tr("H.265 HDR 10-bit")
+                        StreamCodec.HEVC -> "HEVC"
+                        StreamCodec.HEVC_HDR -> "HEVC HDR"
                     }
                 }
-            ) { _, v ->
+            ) { v ->
                 s = s.copy(codec = v)
                 save()
             }
         )
 
         val pictureModes = PictureMode.entries.toList()
-        box.addView(
-            UiHelper.optionSpinner(
+        videoCard.addView(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Picture size"),
                 pictureModes,
-                pictureModes.indexOf(s.pictureMode).coerceAtLeast(0),
+                s.pictureMode,
                 labelOf = {
                     when (it) {
                         PictureMode.FIT -> tr("Fit")
@@ -81,22 +87,36 @@ object PlaybackDialog {
                         PictureMode.STRETCH -> tr("Stretch")
                     }
                 }
-            ) { _, v ->
+            ) { v ->
                 s = s.copy(pictureMode = v)
                 save()
             }
         )
 
+        val bitrateHeader = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, UiHelper.dp(context, 8), 0, UiHelper.dp(context, 4))
+        }
         val bitrateMbps = (s.bitrateKbps / 1000).coerceIn(1, 50)
-        val bitrateLabel = UiHelper.bodyText(context, "${tr("Bitrate")}: $bitrateMbps Mbps")
-        box.addView(bitrateLabel)
+        val bitrateTitle = UiHelper.bodyText(context, tr("Bitrate"), muted = false, sizeSp = 13.5f).apply {
+            typeface = UiHelper.mediumFont()
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val bitratePill = UiHelper.pillBadge(context, "$bitrateMbps Mbps", fgColor = UiHelper.YELLOW)
+        bitrateHeader.addView(bitrateTitle)
+        bitrateHeader.addView(bitratePill)
+        videoCard.addView(bitrateHeader)
+
         val seek = SeekBar(context).apply {
             max = 49
             progress = bitrateMbps - 1
+            progressTintList = ColorStateList.valueOf(UiHelper.ACCENT)
+            thumbTintList = ColorStateList.valueOf(UiHelper.YELLOW)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     val mbps = p + 1
-                    bitrateLabel.text = "${tr("Bitrate")}: $mbps Mbps"
+                    bitratePill.text = "$mbps Mbps"
                     if (fromUser) {
                         s = s.copy(bitrateKbps = mbps * 1000)
                         save()
@@ -106,7 +126,7 @@ object PlaybackDialog {
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
         }
-        box.addView(seek)
+        videoCard.addView(seek)
 
         val (hwRow, _) = UiHelper.switchRow(
             context,
@@ -114,10 +134,29 @@ object PlaybackDialog {
             tr("Use MediaCodec hardware acceleration when available"),
             s.hardwareDecoding
         ) { c -> s = s.copy(hardwareDecoding = c); save() }
-        box.addView(hwRow)
+        videoCard.addView(hwRow)
 
-        box.addView(UiHelper.space(context, 8))
+        videoCard.addView(
+            UiHelper.bodyText(
+                context,
+                tr("Stream profile applies on next connection"),
+                muted = true,
+                sizeSp = 11.5f
+            ).apply { setPadding(0, UiHelper.dp(context, 4), 0, 0) }
+        )
+        box.addView(videoCard)
+
+        // ---- Audio, Touch & HUD Card ----
         box.addView(UiHelper.sectionLabel(context, tr("Audio & Touch")))
+        val touchCard = UiHelper.cardContainer(context)
+
+        val (hudRow, _) = UiHelper.switchRow(
+            context,
+            tr("Show FPS, latency & packet loss HUD"),
+            tr("Display translucent FPS, latency and packet loss in the top-left corner"),
+            s.showHud
+        ) { c -> s = s.copy(showHud = c); save() }
+        touchCard.addView(hudRow)
 
         val (sndRow, _) = UiHelper.switchRow(
             context,
@@ -125,7 +164,7 @@ object PlaybackDialog {
             null,
             s.soundEnabled
         ) { c -> s = s.copy(soundEnabled = c); save() }
-        box.addView(sndRow)
+        touchCard.addView(sndRow)
 
         val (oscRow, _) = UiHelper.switchRow(
             context,
@@ -133,7 +172,7 @@ object PlaybackDialog {
             tr("Show touch buttons and sticks when no controller is attached"),
             s.onScreenControls
         ) { c -> s = s.copy(onScreenControls = c); save() }
-        box.addView(oscRow)
+        touchCard.addView(oscRow)
 
         val (tpRow, _) = UiHelper.switchRow(
             context,
@@ -141,7 +180,7 @@ object PlaybackDialog {
             tr("Map screen area to PS5 touchpad gestures"),
             s.touchpadOnly
         ) { c -> s = s.copy(touchpadOnly = c); save() }
-        box.addView(tpRow)
+        touchCard.addView(tpRow)
 
         val (kbRow, _) = UiHelper.switchRow(
             context,
@@ -149,10 +188,12 @@ object PlaybackDialog {
             tr("Open text dialog when console opens on-screen keyboard"),
             s.keyboardEnabled
         ) { c -> s = s.copy(keyboardEnabled = c); save() }
-        box.addView(kbRow)
+        touchCard.addView(kbRow)
+        box.addView(touchCard)
 
-        box.addView(UiHelper.space(context, 8))
+        // ---- Session & Reliability Card ----
         box.addView(UiHelper.sectionLabel(context, tr("Session & Reliability")))
+        val relCard = UiHelper.cardContainer(context)
 
         val (recRow, _) = UiHelper.switchRow(
             context,
@@ -160,7 +201,7 @@ object PlaybackDialog {
             null,
             s.reconnectEnabled
         ) { c -> s = s.copy(reconnectEnabled = c); save() }
-        box.addView(recRow)
+        relCard.addView(recRow)
 
         val (idrRow, _) = UiHelper.switchRow(
             context,
@@ -168,18 +209,18 @@ object PlaybackDialog {
             tr("Chiaki-ng fast keyframe recovery after packet bursts"),
             s.enableIdrOnFecFailure
         ) { c -> s = s.copy(enableIdrOnFecFailure = c); save() }
-        box.addView(idrRow)
+        relCard.addView(idrRow)
 
         val lossThresholds = listOf(0.01, 0.05, 0.10, 0.25)
-        val curLossIdx = lossThresholds.indexOfFirst { kotlin.math.abs(it - s.packetLossMax) < 0.01 }.let { if (it >= 0) it else 1 }
-        box.addView(
-            UiHelper.optionSpinner(
+        val curLoss = lossThresholds.minByOrNull { kotlin.math.abs(it - s.packetLossMax) } ?: 0.05
+        relCard.addView(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Max packet loss before keyframe"),
                 lossThresholds,
-                curLossIdx,
+                curLoss,
                 labelOf = { "${(it * 100).toInt()}%" }
-            ) { _, v ->
+            ) { v ->
                 s = s.copy(packetLossMax = v)
                 save()
             }
@@ -191,7 +232,7 @@ object PlaybackDialog {
             null,
             s.disableAudio
         ) { c -> s = s.copy(disableAudio = c); save() }
-        box.addView(disAudioRow)
+        relCard.addView(disAudioRow)
 
         val (disVideoRow, _) = UiHelper.switchRow(
             context,
@@ -199,7 +240,7 @@ object PlaybackDialog {
             null,
             s.disableVideo
         ) { c -> s = s.copy(disableVideo = c); save() }
-        box.addView(disVideoRow)
+        relCard.addView(disVideoRow)
 
         val (pwrRow, _) = UiHelper.switchRow(
             context,
@@ -207,7 +248,8 @@ object PlaybackDialog {
             null,
             s.powerOffOnStop
         ) { c -> s = s.copy(powerOffOnStop = c); save() }
-        box.addView(pwrRow)
+        relCard.addView(pwrRow)
+        box.addView(relCard)
 
         UiHelper.showDialog(context, tr("Playback"), box)
     }

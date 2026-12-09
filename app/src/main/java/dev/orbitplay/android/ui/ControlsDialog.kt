@@ -60,11 +60,11 @@ object ControlsDialog {
 
         val rumbleList = RumbleStrength.entries.toList()
         box.addView(
-            UiHelper.optionSpinner(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Rumble strength"),
                 rumbleList,
-                rumbleList.indexOf(settings.rumbleStrength),
+                settings.rumbleStrength,
                 labelOf = {
                     when (it) {
                         RumbleStrength.OFF -> tr("Off")
@@ -73,7 +73,7 @@ object ControlsDialog {
                         RumbleStrength.STRONG -> tr("Strong")
                     }
                 }
-            ) { _, chosen ->
+            ) { chosen ->
                 settings = settings.copy(rumbleStrength = chosen)
                 service.updateSettings(settings)
                 controllerManager.updateSettings(settings)
@@ -118,11 +118,11 @@ object ControlsDialog {
         box.addView(UiHelper.sectionLabel(context, tr("Face button labels")))
         val layouts = FaceButtonLayout.entries.toList()
         box.addView(
-            UiHelper.optionSpinner(
+            UiHelper.segmentedSelector(
                 context,
                 tr("Controller layout"),
                 layouts,
-                layouts.indexOf(settings.faceButtonLayout),
+                settings.faceButtonLayout,
                 labelOf = {
                     when (it) {
                         FaceButtonLayout.AUTO -> tr("Auto")
@@ -131,7 +131,7 @@ object ControlsDialog {
                         FaceButtonLayout.NINTENDO -> tr("Nintendo")
                     }
                 }
-            ) { _, chosen ->
+            ) { chosen ->
                 settings = settings.copy(faceButtonLayout = chosen)
                 service.updateSettings(settings)
                 controllerManager.updateSettings(settings)

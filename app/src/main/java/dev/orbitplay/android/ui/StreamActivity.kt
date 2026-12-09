@@ -6,6 +6,7 @@ import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,16 +19,19 @@ import android.view.*
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.orbitplay.android.OrbitPlayApp
+import dev.orbitplay.android.R
 import dev.orbitplay.android.data.PictureMode
 import dev.orbitplay.android.i18n.OrbitI18n.tr
 import dev.orbitplay.android.input.*
 import dev.orbitplay.android.lib.*
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
@@ -46,7 +50,9 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private val controllerLock = Any()
     private val mergedControllerState = ControllerState()
     private lateinit var touchControlsView: TouchControlsView
+    private lateinit var topLeftHudText: TextView
     private lateinit var hudOverlay: LinearLayout
+    private lateinit var menuHandleBtn: TextView
     private lateinit var statsText: TextView
     private lateinit var micBtn: Button
     private lateinit var soundBtn: Button
@@ -68,6 +74,7 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private var soundMuted = false
     private var micActive = false
     private var touchMode = TouchControlMode.HIDDEN
+    private var topMenuExpanded = true
     private var pendingGameLaunched = false
     private var keyboardDialog: AlertDialog? = null
     private var keyboardInput: EditText? = null
@@ -103,13 +110,38 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
             } else {
                 tr("LAN")
             }
+            val netRttMs = if (link.online && link.rttMs != null) {
+                link.rttMs
+            } else {
+                vs.rttMs.roundToInt().coerceAtLeast(1)
+            }
+            val totalLatencyMs = (netRttMs + vs.decodeMs.roundToInt()).coerceAtLeast(1)
+            val lossPct = vs.packetLoss * 100.0
             val dec = if (vs.isHardwareDecoder) tr("HW") else tr("SW")
-            statsText.text = "%.1f fps • %.1f%% ${tr("loss")} • %s • %s".format(
+
+            statsText.text = "%.1f fps • %.1f%% %s • %s • %s".format(
                 vs.fps,
-                vs.packetLoss * 100.0,
+                lossPct,
+                tr("loss"),
                 dec,
                 route
             )
+
+            topLeftHudText.text = "%.1f FPS · %s %dms · %s %.1f%%".format(
+                vs.fps,
+                tr("latency"),
+                totalLatencyMs,
+                tr("loss"),
+                lossPct
+            )
+            topLeftHudText.setTextColor(
+                when {
+                    lossPct >= 5.0 -> UiHelper.ERROR
+                    lossPct >= 1.0 -> UiHelper.AMBER
+                    else -> Color.argb(235, 226, 232, 240)
+                }
+            )
+            applyHudVisibility()
             mainHandler.postDelayed(this, 600L)
         }
     }
@@ -171,7 +203,7 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     controllerManager.handleTouchpadOrMouseEvent(ev, captured = true)
                 }
             }
-            setOnClickListener { toggleHud() }
+            setOnClickListener { toggleTopMenu() }
         }
         rootLayout.addView(
             surfaceView,
@@ -188,6 +220,12 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
         touchControlsView = TouchControlsView(this).apply {
             mode = touchMode
             onStateChanged = { pushMergedControllerState() }
+            isTopMenuOpen = { topMenuExpanded }
+            onBlankAreaTap = {
+                if (mode == TouchControlMode.GAMEPAD || topMenuExpanded) {
+                    toggleTopMenu()
+                }
+            }
         }
         rootLayout.addView(
             touchControlsView,
@@ -197,10 +235,37 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
             )
         )
 
-        statusBanner = UiHelper.bodyText(this, tr("Connecting to console…"), muted = false).apply {
-            setBackgroundColor(Color.argb(180, 0x35, 0x23, 0x34))
-            val p = UiHelper.dp(this@StreamActivity, 12)
-            setPadding(p, p, p, p)
+        // Top-Left Translucent Performance HUD
+        topLeftHudText = UiHelper.monoText(this, "0.0 FPS · ${tr("latency")} --ms · ${tr("loss")} 0.0%", muted = false, sizeSp = 11f).apply {
+            background = ContextCompat.getDrawable(this@StreamActivity, R.drawable.orbit_hud_glass)
+            alpha = 0.85f
+            val ph = UiHelper.dp(this@StreamActivity, 10)
+            val pv = UiHelper.dp(this@StreamActivity, 5)
+            setPadding(ph, pv, ph, pv)
+            isClickable = false
+            isFocusable = false
+        }
+        rootLayout.addView(
+            topLeftHudText,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.START
+            ).apply {
+                topMargin = UiHelper.dp(this@StreamActivity, 10)
+                marginStart = UiHelper.dp(this@StreamActivity, 12)
+            }
+        )
+
+        statusBanner = UiHelper.bodyText(this, tr("Connecting to console…"), muted = false, sizeSp = 13.5f).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = UiHelper.dp(this@StreamActivity, 12).toFloat()
+                setColor(Color.argb(210, 15, 22, 38))
+                setStroke(UiHelper.dp(this@StreamActivity, 1), UiHelper.LINE)
+            }
+            val ph = UiHelper.dp(this@StreamActivity, 16)
+            val pv = UiHelper.dp(this@StreamActivity, 10)
+            setPadding(ph, pv, ph, pv)
         }
         rootLayout.addView(
             statusBanner,
@@ -211,23 +276,28 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
             )
         )
 
-        // Floating Bit Press Top Toolbar
+        // Floating Dark Glass Top Toolbar
         hudOverlay = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.argb(200, 0x35, 0x23, 0x34))
-            val p = UiHelper.dp(this@StreamActivity, 8)
-            setPadding(p, p, p, p)
+            background = GradientDrawable().apply {
+                cornerRadius = UiHelper.dp(this@StreamActivity, 14).toFloat()
+                setColor(Color.argb(218, 15, 22, 38))
+                setStroke(UiHelper.dp(this@StreamActivity, 1), Color.argb(90, 148, 163, 184))
+            }
+            val ph = UiHelper.dp(this@StreamActivity, 10)
+            val pv = UiHelper.dp(this@StreamActivity, 6)
+            setPadding(ph, pv, ph, pv)
         }
 
-        statsText = UiHelper.bodyText(this, "0.0 fps", muted = false, sizeSp = 12f).apply {
-            setPadding(UiHelper.dp(this@StreamActivity, 6), 0, UiHelper.dp(this@StreamActivity, 10), 0)
+        statsText = UiHelper.monoText(this, "0.0 fps", muted = false, sizeSp = 11f).apply {
+            setPadding(UiHelper.dp(this@StreamActivity, 4), 0, UiHelper.dp(this@StreamActivity, 8), 0)
         }
         hudOverlay.addView(statsText)
 
         micBtn = UiHelper.secondaryButton(this, tr("Mic")) { toggleMicrophone() }
         soundBtn = UiHelper.secondaryButton(this, if (soundMuted) tr("Muted") else tr("Sound")) { toggleSound() }
-        touchBtn = UiHelper.secondaryButton(this, tr("Touch")) { cycleTouchMode() }
+        touchBtn = UiHelper.secondaryButton(this, touchModeLabel(touchMode)) { cycleTouchMode() }
 
         val psBtn = UiHelper.secondaryButton(this, "PS") {
             ioExecutor.execute { session?.goHome() }
@@ -235,14 +305,18 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
         val pipBtn = UiHelper.secondaryButton(this, tr("PiP")) { enterPipIfSupported() }
         val menuBtn = UiHelper.secondaryButton(this, tr("Menu")) { showQuickMenu() }
         val stopBtn = UiHelper.primaryButton(this, tr("Stop")) { disconnectAndFinish(powerOffPrompt = true) }
+        val collapseBtn = UiHelper.secondaryButton(this, "▴") { setTopMenuExpanded(false) }
 
-        listOf(micBtn, soundBtn, touchBtn, psBtn, pipBtn, menuBtn, stopBtn).forEach { btn ->
+        listOf(micBtn, soundBtn, touchBtn, psBtn, pipBtn, menuBtn, stopBtn, collapseBtn).forEach { btn ->
+            btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
             btn.setPadding(UiHelper.dp(this, 10), UiHelper.dp(this, 6), UiHelper.dp(this, 10), UiHelper.dp(this, 6))
+            btn.minHeight = 0
+            btn.minWidth = 0
             hudOverlay.addView(btn, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                marginStart = UiHelper.dp(this@StreamActivity, 6)
+                marginStart = UiHelper.dp(this@StreamActivity, 5)
             })
         }
 
@@ -258,13 +332,53 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
             }
         )
 
+        // Subtle handle pill when top menu is collapsed
+        menuHandleBtn = UiHelper.monoText(this, "☰", muted = false, sizeSp = 13f).apply {
+            background = ContextCompat.getDrawable(this@StreamActivity, R.drawable.orbit_hud_glass)
+            alpha = 0.65f
+            val ph = UiHelper.dp(this@StreamActivity, 11)
+            val pv = UiHelper.dp(this@StreamActivity, 5)
+            setPadding(ph, pv, ph, pv)
+            visibility = View.GONE
+            setOnClickListener { setTopMenuExpanded(true) }
+        }
+        rootLayout.addView(
+            menuHandleBtn,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.END
+            ).apply {
+                topMargin = UiHelper.dp(this@StreamActivity, 10)
+                marginEnd = UiHelper.dp(this@StreamActivity, 12)
+            }
+        )
+
         setContentView(rootLayout)
+        applyHudVisibility()
         applyPictureModeLayout()
     }
 
-    private fun toggleHud() {
+    private fun touchModeLabel(m: TouchControlMode): String = when (m) {
+        TouchControlMode.HIDDEN -> tr("Touch Off")
+        TouchControlMode.GAMEPAD -> tr("Touch Pad")
+        TouchControlMode.TOUCHPAD_ONLY -> tr("Touchpad")
+    }
+
+    private fun setTopMenuExpanded(expanded: Boolean) {
         if (isInPictureInPictureMode) return
-        hudOverlay.visibility = if (hudOverlay.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        topMenuExpanded = expanded
+        hudOverlay.visibility = if (expanded) View.VISIBLE else View.GONE
+        menuHandleBtn.visibility = if (expanded) View.GONE else View.VISIBLE
+    }
+
+    private fun toggleTopMenu() {
+        setTopMenuExpanded(!topMenuExpanded)
+    }
+
+    private fun applyHudVisibility() {
+        val visible = !isInPictureInPictureMode && service.uiState.value.settings.showHud
+        topLeftHudText.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun applyPictureModeLayout() {
@@ -524,18 +638,25 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun showQuickMenu() {
         releaseTouchpadCapture()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val mode = service.uiState.value.settings.pictureMode
+        val settings = service.uiState.value.settings
+        val mode = settings.pictureMode
         val modeLabel = when (mode) {
             PictureMode.FIT -> tr("Fit")
             PictureMode.FILL -> tr("Fill")
             PictureMode.STRETCH -> tr("Stretch")
         }
+        val hudStateLabel = if (settings.showHud) tr("HUD ON") else tr("HUD OFF")
         val items = listOf(
             "${tr("Picture size")}: $modeLabel" to {
                 val all = PictureMode.entries.toList()
                 val next = all[(all.indexOf(mode) + 1) % all.size]
                 service.updateSettings(service.uiState.value.settings.copy(pictureMode = next))
                 applyPictureModeLayout()
+            },
+            "${tr("Performance HUD")}: $hudStateLabel" to {
+                val cur = service.uiState.value.settings
+                service.updateSettings(cur.copy(showHud = !cur.showHud))
+                applyHudVisibility()
             },
             tr("PS Home button") to { ioExecutor.execute { session?.goHome() } },
             tr("Reset gyroscope") to { controllerManager.resetMotion() },
@@ -633,11 +754,7 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
             TouchControlMode.TOUCHPAD_ONLY -> TouchControlMode.HIDDEN
         }
         touchControlsView.mode = touchMode
-        touchBtn.text = when (touchMode) {
-            TouchControlMode.HIDDEN -> tr("Touch Off")
-            TouchControlMode.GAMEPAD -> tr("Touch Pad")
-            TouchControlMode.TOUCHPAD_ONLY -> tr("Touchpad")
-        }
+        touchBtn.text = touchModeLabel(touchMode)
         updateTouchpadCapture()
         pushMergedControllerState()
     }
@@ -667,7 +784,9 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
         newConfig: Configuration
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        hudOverlay.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
+        hudOverlay.visibility = if (!isInPictureInPictureMode && topMenuExpanded) View.VISIBLE else View.GONE
+        menuHandleBtn.visibility = if (!isInPictureInPictureMode && !topMenuExpanded) View.VISIBLE else View.GONE
+        applyHudVisibility()
         touchControlsView.visibility = if (isInPictureInPictureMode || touchMode == TouchControlMode.HIDDEN) {
             View.GONE
         } else {
@@ -679,8 +798,10 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun pushMergedControllerState() {
         val hw = controllerManager.buildControllerState()
         val stateToSend = if (touchMode != TouchControlMode.HIDDEN) {
-            mergedControllerState.mergeFrom(hw, touchControlsView.currentState())
-            mergedControllerState
+            synchronized(controllerLock) {
+                mergedControllerState.mergeFrom(hw, touchControlsView.currentState())
+                mergedControllerState
+            }
         } else {
             hw
         }
@@ -689,6 +810,7 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     override fun onResume() {
         super.onResume()
+        applyHudVisibility()
         controllerManager.setStreamCallbacks(
             onState = { pushMergedControllerState() },
             onMicToggle = { mainHandler.post { toggleMicrophone() } }
