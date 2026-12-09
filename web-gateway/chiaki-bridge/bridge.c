@@ -247,7 +247,7 @@ orbit_bridge_session_t *orbit_bridge_start(
         return NULL;
     }
     sess->handle = handle;
-    chiaki_log_init(&sess->log, CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR, chiaki_log_cb_print, NULL);
+    chiaki_log_init(&sess->log, CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR, chiaki_log_cb_print, NULL);
 
     ChiakiConnectInfo info;
     memset(&info, 0, sizeof(info));

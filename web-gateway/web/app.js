@@ -237,7 +237,7 @@ async function startStream() {
     if (msg.type === 'answer') {
       await pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
     } else if (msg.type === 'candidate' && msg.candidate) {
-      await pc.addICECandidate(msg.candidate);
+      await pc.addIceCandidate(msg.candidate);
     } else {
       handleEvent(msg);
     }

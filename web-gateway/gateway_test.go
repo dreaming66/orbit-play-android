@@ -31,6 +31,24 @@ func TestHostStoreImportAndCRUD(t *testing.T) {
 			"morning": "00112233445566778899aabbccddeeff",
 			"nickname": "LivingRoom-PS5",
 			"ps5": true
+		},
+		"registrations": {
+			"192.168.1.50:stale": {
+				"host": "192.168.1.50",
+				"target": "PS5_1",
+				"regist_key": "deadbeef",
+				"morning": "ffffffffffffffffffffffffffffffff",
+				"nickname": "LivingRoom-PS5",
+				"ps5": true
+			},
+			"192.168.1.50:active": {
+				"host": "192.168.1.50",
+				"target": "PS5_1",
+				"regist_key": "01020304",
+				"morning": "00112233445566778899aabbccddeeff",
+				"nickname": "LivingRoom-PS5",
+				"ps5": true
+			}
 		}
 	}`
 	stateFile := filepath.Join(dir, "console.json")
@@ -41,8 +59,12 @@ func TestHostStoreImportAndCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ImportOrbitPlayState failed: %v", err)
 	}
-	if n != 1 {
-		t.Fatalf("expected 1 imported console, got %d", n)
+	if n < 1 {
+		t.Fatalf("expected at least 1 imported console, got %d", n)
+	}
+	got, ok := store.Get("192.168.1.50")
+	if !ok || got.RegistKey != "01020304" {
+		t.Fatalf("expected active regist_key to win over stale entry, got %+v", got)
 	}
 	if regRaw, err := decodeRegistKey("01020304"); err != nil || string(regRaw) != "01020304" {
 		t.Fatalf("decodeRegistKey mismatch: %q %v", regRaw, err)

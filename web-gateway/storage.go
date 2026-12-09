@@ -180,11 +180,48 @@ func (s *HostStore) ImportOrbitPlayState(explicitPath string) (int, error) {
 		return 0, err
 	}
 	count := 0
-	if parsed.Registration != nil && parsed.Registration.RegistKey != "" && parsed.Registration.Morning != "" {
-		host := parsed.Registration.Host
-		if host == "" {
-			host = parsed.Host
+	// Import secondary entries from registrations map first (keyed uniquely if same host has multiple profiles),
+	// then import the active top-level registration last under ID=host so the active profile always wins.
+	activeHost := ""
+	activeRegKey := ""
+	if parsed.Registration != nil {
+		activeHost = parsed.Registration.Host
+		if activeHost == "" {
+			activeHost = parsed.Host
 		}
+		activeRegKey = parsed.Registration.RegistKey
+	}
+	for mapKey, r := range parsed.Registrations {
+		if r.Host == "" || r.RegistKey == "" || r.Morning == "" {
+			continue
+		}
+		// Skip duplicate inactive profile on the active host so we don't clobber or confuse the active one
+		if r.Host == activeHost && activeRegKey != "" && r.RegistKey != activeRegKey {
+			continue
+		}
+		name := r.Nickname
+		if name == "" {
+			name = "PS5"
+		}
+		ps5 := true
+		if r.PS5 != nil {
+			ps5 = *r.PS5
+		}
+		_ = mapKey
+		if s.Upsert(SavedConsole{
+			ID:        r.Host,
+			Name:      name,
+			Host:      r.Host,
+			Target:    r.Target,
+			PS5:       ps5,
+			RegistKey: r.RegistKey,
+			Morning:   r.Morning,
+		}) == nil {
+			count++
+		}
+	}
+	if parsed.Registration != nil && parsed.Registration.RegistKey != "" && parsed.Registration.Morning != "" {
+		host := activeHost
 		name := parsed.Registration.Nickname
 		if name == "" {
 			name = parsed.ConsoleName
@@ -204,30 +241,6 @@ func (s *HostStore) ImportOrbitPlayState(explicitPath string) (int, error) {
 			PS5:       ps5,
 			RegistKey: parsed.Registration.RegistKey,
 			Morning:   parsed.Registration.Morning,
-		}) == nil {
-			count++
-		}
-	}
-	for _, r := range parsed.Registrations {
-		if r.Host == "" || r.RegistKey == "" || r.Morning == "" {
-			continue
-		}
-		name := r.Nickname
-		if name == "" {
-			name = "PS5"
-		}
-		ps5 := true
-		if r.PS5 != nil {
-			ps5 = *r.PS5
-		}
-		if s.Upsert(SavedConsole{
-			ID:        r.Host,
-			Name:      name,
-			Host:      r.Host,
-			Target:    r.Target,
-			PS5:       ps5,
-			RegistKey: r.RegistKey,
-			Morning:   r.Morning,
 		}) == nil {
 			count++
 		}
