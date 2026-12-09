@@ -172,7 +172,7 @@ function render(next) {
   $('settings-user').textContent=state.user ? t('PS5 profile: {user}',{user:state.user}) : t('Connect your PS5 to set up Remote Play.');
   $('settings-versions').textContent=t('App {app} · PS5 helper {helper}',{app:state.version || '—',helper:state.helper_version || t('not verified')})+(state.firmware ? ' · '+t('PS5 firmware {firmware}',{firmware:state.firmware}) : '');
   const settings = state.settings || {resolution:720,fps:60,bitrate:10000};
-  $('playback-summary').textContent=settings.resolution+'p · '+settings.fps+' fps · '+settings.bitrate/1000+' Mbps'+(settings.codec==='hevc'?' · HEVC':'');
+  $('playback-summary').textContent=settings.resolution+'p · '+settings.fps+' fps · '+settings.bitrate/1000+' Mbps'+(settings.codec==='hevc_hdr'?' · HEVC HDR':settings.codec==='hevc'?' · HEVC':'');
   $('open-update').hidden=!state.update; $('preview-label').hidden=!!state.update;
   $('open-update').textContent=state.update ? t('Orbit Play {version} is out · See what’s new',{version:state.update.version}) : '';
   const updating=busy && lastAction==='update_app';

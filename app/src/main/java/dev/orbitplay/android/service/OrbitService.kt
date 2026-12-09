@@ -535,6 +535,7 @@ class OrbitService(context: Context) {
     }
 
     private fun changeConsoleInternal() {
+        helper?.close()
         helper = null
         statusJson = null
         preview = null
@@ -670,6 +671,7 @@ class OrbitService(context: Context) {
         val host = HelperProtocol.lanAddress(hostInput)
         val token = savedToken(host)
         val h = HelperClient(host, token)
+        helper?.close()
         helper = h
         statusJson = null
         preview = null
@@ -718,6 +720,7 @@ class OrbitService(context: Context) {
             val mPort = PayloadLoader.portNumber(managerPortStr, defM)
             val lPort = PayloadLoader.portNumber(loaderPortStr, defL)
             val probe = HelperClient(host, savedToken(host))
+            helper?.close()
             helper = probe
             statusJson = null
             preview = null
@@ -1642,7 +1645,8 @@ class OrbitService(context: Context) {
 
             val h = HelperClient(LINK_PLACEHOLDER, "")
             h.via = "127.0.0.1" to HelperProtocol.PORT
-            helper = h
+            helper?.close()
+        helper = h
             statusJson = null
             preview = null
             games = null

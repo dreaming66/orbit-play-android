@@ -63,7 +63,7 @@
       },
       {
         "patch": "app/patches/chiaki-py-0.3.3-orbitplay.patch",
-        "sha256": "94750a4bd99f424514269f9306c06127404b58257a63da830096a6c54d81cfa1"
+        "sha256": "ea225b775be7f719569bd8d8a30cd385a542e623852380e487137e48517305e8"
       }
     ]
   },

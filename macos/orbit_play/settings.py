@@ -10,7 +10,7 @@ DEFAULTS = {"resolution": 720, "fps": 60, "bitrate": 10000, "reconnect": True,
             "rumble": "normal", "triggers": True, "haptics": True, "sound": True, "picture": "fit",
             "keyboard": True, "remote_control": False, "power_off": False, "fullscreen": False,
             "mouse_aim": False, "mouse_sensitivity": 5, "keys": default_keymap(), "pad": default_pad()}
-CODECS = ("h264", "hevc")
+CODECS = ("h264", "hevc", "hevc_hdr")
 RUMBLE = ("off", "weak", "normal", "strong")
 # How the picture meets a window of another shape: all of it with black bars,
 # filling the window with its edges cropped, or stretched to the window.
@@ -59,7 +59,8 @@ def native(value):
     value = validate(value)
     settings = Settings()
     resolution = getattr(VideoResolutionPreset, f'Resolution{value["resolution"]}p')
-    codec = Codec.H265 if value["codec"] == "hevc" else Codec.H264
+    codec = (Codec.H265_HDR if value["codec"] == "hevc_hdr"
+             else Codec.H265 if value["codec"] == "hevc" else Codec.H264)
     # Apply both profiles so Chiaki's network classification cannot ignore the UI.
     for scope in ("local", "remote"):
         getattr(settings, f"set_resolution_{scope}_ps5")(resolution)

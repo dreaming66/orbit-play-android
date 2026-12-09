@@ -1847,6 +1847,8 @@ class Service:
             self.state.update(host='', message=tr('Saved connections removed from this computer.'))
 
     def change(self, values):
+        if getattr(self.helper, 'close', None):
+            self.helper.close()
         self.helper = self.status = self.preview = None
         self.protocol = 0
         self.route = None
@@ -1863,4 +1865,6 @@ class Service:
         with self.lock:
             player = self.player
         self._terminate(player)
+        if getattr(self.helper, 'close', None):
+            self.helper.close()
         self.link_node.stop()

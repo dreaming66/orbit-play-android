@@ -2,8 +2,10 @@ package dev.orbitplay.android.protocol
 
 import dev.orbitplay.android.i18n.OrbitI18n.tr
 import org.json.JSONObject
+import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.net.ConnectException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -57,6 +59,28 @@ class HelperClient(
     var timeoutMs: Int = 6000
 ) {
     var host: String = HelperProtocol.lanAddress(host)
+    private val connLock = Any()
+    private var pooledSocket: Socket? = null
+    private var pooledIn: BufferedInputStream? = null
+    private var pooledOut: OutputStream? = null
+    private var pooledTarget: Pair<String, Int>? = null
+
+    fun close() {
+        synchronized(connLock) {
+            closePooledLocked()
+        }
+    }
+
+    private fun closePooledLocked() {
+        try {
+            pooledSocket?.close()
+        } catch (_: Exception) {
+        }
+        pooledSocket = null
+        pooledIn = null
+        pooledOut = null
+        pooledTarget = null
+    }
 
     fun link(method: String, action: String = "", fields: Map<String, String> = emptyMap()): JSONObject {
         val extra = LinkedHashMap<String, String>()
@@ -92,7 +116,7 @@ class HelperClient(
     ): JSONObject {
         val headers = LinkedHashMap<String, String>()
         headers["X-Orbit-Play-Client"] = "1"
-        headers["Connection"] = "close"
+        headers["Connection"] = "keep-alive"
         headers.putAll(extra)
 
         if (proof != null) {
@@ -111,90 +135,126 @@ class HelperClient(
             headers["X-Orbit-Play-Code"] = code
         }
 
-        val (targetHost, targetPort) = via ?: (host to HelperProtocol.PORT)
-        val socket = Socket()
-        try {
-            socket.connect(InetSocketAddress(targetHost, targetPort), timeoutMs)
-            socket.soTimeout = timeoutMs
-
-            val req = StringBuilder()
-            req.append("$method $path HTTP/1.1\r\n")
-            req.append("Host: $targetHost:$targetPort\r\n")
+        val target = via ?: (host to HelperProtocol.PORT)
+        val reqBytes = buildString(256) {
+            append("$method $path HTTP/1.1\r\n")
+            append("Host: ${target.first}:${target.second}\r\n")
             for ((k, v) in headers) {
-                req.append("$k: $v\r\n")
+                append("$k: $v\r\n")
             }
-            req.append("\r\n")
+            append("\r\n")
+        }.toByteArray(StandardCharsets.US_ASCII)
 
-            val out = socket.getOutputStream()
-            out.write(req.toString().toByteArray(StandardCharsets.US_ASCII))
-            out.flush()
+        synchronized(connLock) {
+            for (attempt in 0..1) {
+                val reused = pooledSocket != null &&
+                    !pooledSocket!!.isClosed &&
+                    pooledTarget == target
+                if (!reused) {
+                    closePooledLocked()
+                }
+                val socket: Socket
+                val inp: BufferedInputStream
+                val out: OutputStream
+                try {
+                    if (reused) {
+                        socket = pooledSocket!!
+                        socket.soTimeout = timeoutMs
+                        inp = pooledIn!!
+                        out = pooledOut!!
+                    } else {
+                        socket = Socket()
+                        socket.tcpNoDelay = true
+                        socket.connect(InetSocketAddress(target.first, target.second), timeoutMs)
+                        socket.soTimeout = timeoutMs
+                        inp = BufferedInputStream(socket.getInputStream(), 8192)
+                        out = socket.getOutputStream()
+                        pooledSocket = socket
+                        pooledIn = inp
+                        pooledOut = out
+                        pooledTarget = target
+                    }
 
-            val inp = socket.getInputStream()
-            val rawHeader = readUntilHeaderEnd(inp) ?: throw IOException("EOF before HTTP header")
-            val headerLines = rawHeader.split("\r\n")
-            val statusLine = headerLines.firstOrNull().orEmpty()
-            val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull()
-                ?: throw IOException("Invalid HTTP status: $statusLine")
+                    out.write(reqBytes)
+                    out.flush()
 
-            var contentLength = -1
-            var chunked = false
-            for (line in headerLines.drop(1)) {
-                val colon = line.indexOf(':')
-                if (colon <= 0) continue
-                val key = line.substring(0, colon).trim().lowercase()
-                val valStr = line.substring(colon + 1).trim()
-                if (key == "content-length") {
-                    contentLength = valStr.toIntOrNull() ?: -1
-                } else if (key == "transfer-encoding" && valStr.lowercase().contains("chunked")) {
-                    chunked = true
+                    val rawHeader = readUntilHeaderEnd(inp) ?: throw IOException("EOF before HTTP header")
+                    val headerLines = rawHeader.split("\r\n")
+                    val statusLine = headerLines.firstOrNull().orEmpty()
+                    val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull()
+                        ?: throw IOException("Invalid HTTP status: $statusLine")
+
+                    var contentLength = -1
+                    var chunked = false
+                    var closeAfter = false
+                    for (line in headerLines.drop(1)) {
+                        val colon = line.indexOf(':')
+                        if (colon <= 0) continue
+                        val key = line.substring(0, colon).trim().lowercase()
+                        val valStr = line.substring(colon + 1).trim()
+                        when (key) {
+                            "content-length" -> contentLength = valStr.toIntOrNull() ?: -1
+                            "transfer-encoding" -> if (valStr.lowercase().contains("chunked")) chunked = true
+                            "connection" -> if (valStr.equals("close", ignoreCase = true)) closeAfter = true
+                        }
+                    }
+
+                    val bodyBytes = if (chunked) {
+                        readChunked(inp, limit)
+                    } else if (contentLength >= 0) {
+                        if (contentLength > limit) {
+                            closePooledLocked()
+                            throw FlowException("protocol", tr("The helper returned an unexpected response."))
+                        }
+                        readExact(inp, contentLength)
+                    } else {
+                        closeAfter = true
+                        readBounded(inp, limit)
+                    }
+
+                    if (closeAfter) {
+                        closePooledLocked()
+                    }
+
+                    val data = JSONObject(String(bodyBytes, StandardCharsets.UTF_8))
+
+                    if (statusCode >= 400 && path.startsWith("/v1/link") && data.opt("ok") == false) {
+                        val msg = when (path) {
+                            "/v1/link/setup" -> tr("The PS5 could not join Orbit Link. Check that it is connected to the internet and that the server address is right.")
+                            "/v1/link/invite" -> tr("The PS5 could not get a code from its Orbit Link server. Check that it is connected to the internet.")
+                            else -> tr("Orbit Link on the PS5 could not do that. Try again.")
+                        }
+                        throw FlowException("link_refused", msg)
+                    }
+
+                    if (statusCode >= 400) {
+                        val errCode = data.optString("code", "helper")
+                        val knownMsg = KNOWN_MESSAGES[errCode]?.let { tr(it) }
+                        throw FlowException(
+                            if (errCode in KNOWN_MESSAGES) errCode else "helper",
+                            knownMsg ?: tr("The PS5 helper could not complete that request.")
+                        )
+                    }
+
+                    return data
+                } catch (e: FlowException) {
+                    throw e
+                } catch (e: IOException) {
+                    closePooledLocked()
+                    if (reused && attempt == 0) {
+                        continue
+                    }
+                    if (via != null) {
+                        throw FlowException("unreachable", tr("The PS5 is not answering through Orbit Link. Keep it on with the Orbit Play helper running."))
+                    }
+                    val refused = e is ConnectException && (e.message?.contains("ECONNREFUSED") == true || e.message?.contains("refused", ignoreCase = true) == true)
+                    throw FlowException("unreachable", tr("The helper is not responding. Keep the PS5 on the same network and run orbit-play.elf."), refused = refused)
+                } catch (_: Exception) {
+                    closePooledLocked()
+                    throw FlowException("protocol", tr("This address did not return a valid Orbit Play helper response."))
                 }
             }
-
-            val bodyBytes = if (chunked) {
-                readChunked(inp, limit)
-            } else if (contentLength >= 0) {
-                if (contentLength > limit) throw FlowException("protocol", tr("The helper returned an unexpected response."))
-                readExact(inp, contentLength)
-            } else {
-                readBounded(inp, limit)
-            }
-
-            val data = JSONObject(String(bodyBytes, StandardCharsets.UTF_8))
-
-            if (statusCode >= 400 && path.startsWith("/v1/link") && data.opt("ok") == false) {
-                val msg = when (path) {
-                    "/v1/link/setup" -> tr("The PS5 could not join Orbit Link. Check that it is connected to the internet and that the server address is right.")
-                    "/v1/link/invite" -> tr("The PS5 could not get a code from its Orbit Link server. Check that it is connected to the internet.")
-                    else -> tr("Orbit Link on the PS5 could not do that. Try again.")
-                }
-                throw FlowException("link_refused", msg)
-            }
-
-            if (statusCode >= 400) {
-                val errCode = data.optString("code", "helper")
-                val knownMsg = KNOWN_MESSAGES[errCode]?.let { tr(it) }
-                throw FlowException(
-                    if (errCode in KNOWN_MESSAGES) errCode else "helper",
-                    knownMsg ?: tr("The PS5 helper could not complete that request.")
-                )
-            }
-
-            return data
-        } catch (e: FlowException) {
-            throw e
-        } catch (e: IOException) {
-            if (via != null) {
-                throw FlowException("unreachable", tr("The PS5 is not answering through Orbit Link. Keep it on with the Orbit Play helper running."))
-            }
-            val refused = e is ConnectException && (e.message?.contains("ECONNREFUSED") == true || e.message?.contains("refused", ignoreCase = true) == true)
-            throw FlowException("unreachable", tr("The helper is not responding. Keep the PS5 on the same network and run orbit-play.elf."), refused = refused)
-        } catch (_: Exception) {
-            throw FlowException("protocol", tr("This address did not return a valid Orbit Play helper response."))
-        } finally {
-            try {
-                socket.close()
-            } catch (_: Exception) {
-            }
+            throw FlowException("unreachable", tr("The helper is not responding."))
         }
     }
 

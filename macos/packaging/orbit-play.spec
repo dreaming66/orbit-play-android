@@ -48,10 +48,19 @@ if engine_libs.is_dir():
     binaries += [(str(path), "chiaki_py.libs") for path in sorted(engine_libs.iterdir()) if path.is_file()]
 # Orbit Link's computer node for play away from home, staged by tools/package.py.
 binaries += [(str(path), "link") for path in sorted((build / "link").glob("orbit-link-node*"))]
-hiddenimports = collect_submodules("sdl3") + ["orbit_play.engine", "orbit_play.selftest", "orbit_play.controller_check", "_cffi_backend"]
+hiddenimports = collect_submodules("sdl3") + ["orbit_play.engine", "orbit_play.selftest", "orbit_play.controller_check", "orbit_play.metal_video", "_cffi_backend"]
+excludes = [
+    "chiaki_py.psn", "chiaki_py.gui.stream.views.cuda_view", "tkinter",
+    "PyQt6.QtWebEngineWidgets", "PyQt6.QtWebEngineCore", "PyQt6.QtWebEngineQuick",
+    "PyQt6.QtQuick", "PyQt6.QtQuickWidgets", "PyQt6.QtQuick3D",
+    "PyQt6.QtQml", "PyQt6.QtPdf", "PyQt6.QtShaderTools",
+    "PyQt6.QtMultimedia", "PyQt6.QtMultimediaWidgets", "PyQt6.QtSvg", "PyQt6.QtSvgWidgets",
+    "PyQt6.QtWebChannel", "PyQt6.QtPositioning", "PyQt6.QtSensors",
+    "PyQt6.QtBluetooth", "PyQt6.QtNfc", "PyQt6.QtSerialPort", "PyQt6.QtTest",
+]
 a = Analysis([str(root / "tools/entry.py")], pathex=[str(root)],
              binaries=binaries, datas=datas, hiddenimports=hiddenimports,
-             excludes=["chiaki_py.psn", "chiaki_py.gui.stream.views.cuda_view", "tkinter"],
+             excludes=excludes,
              noarchive=False, optimize=1)
 pyz = PYZ(a.pure)
 icon = {"darwin": str(build / "OrbitPlay.icns"), "win32": str(build / "OrbitPlay.ico")}.get(sys.platform)

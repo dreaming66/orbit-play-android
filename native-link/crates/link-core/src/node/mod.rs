@@ -893,19 +893,20 @@ impl Engine {
         let now = Instant::now();
         let relay = self.net.server.relay_available(now);
         while let Some(packet) = self.stack.device.tx.pop_front() {
-            if packet.len() < 20 {
-                continue;
+            if packet.len() >= 20 {
+                let destination = Ipv4Addr::new(packet[16], packet[17], packet[18], packet[19]);
+                if let Some(peer) = self.peers.iter_mut().find(|p| p.info.address == destination) {
+                    let route = peer.route(relay);
+                    if route == Route::None {
+                        peer.want_path(now);
+                    }
+                    if let TunnResult::WriteToNetwork(data) = peer.tunn.encapsulate(&packet, &mut self.out) {
+                        peer.tx_bytes += packet.len() as u64;
+                        self.net.send(route, &peer.key, data);
+                    }
+                }
             }
-            let destination = Ipv4Addr::new(packet[16], packet[17], packet[18], packet[19]);
-            let Some(peer) = self.peers.iter_mut().find(|p| p.info.address == destination) else { continue };
-            let route = peer.route(relay);
-            if route == Route::None {
-                peer.want_path(now);
-            }
-            if let TunnResult::WriteToNetwork(data) = peer.tunn.encapsulate(&packet, &mut self.out) {
-                peer.tx_bytes += packet.len() as u64;
-                self.net.send(route, &peer.key, data);
-            }
+            self.stack.device.recycle(packet);
         }
     }
 

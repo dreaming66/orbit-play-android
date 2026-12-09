@@ -93,10 +93,10 @@ index c5564f8..dc74e05 100644
      def press_cross(self) -> None:
          """ Press the cross button."""
 diff --git a/chiaki_py/session.py b/chiaki_py/session.py
-index f5c52f9..221b429 100644
+index f5c52f9..0141398 100644
 --- a/chiaki_py/session.py
 +++ b/chiaki_py/session.py
-@@ -41,6 +41,7 @@ class Session:
+@@ -41,12 +41,13 @@ class Session:
          registration: HostRegistration,
          frame_handler_cls: type[FrameHandler] = CpuFrameHandler,
          settings: Settings | None = None,
@@ -104,6 +104,14 @@ index f5c52f9..221b429 100644
      ):
          settings = settings if settings is not None else Settings()
          
+-        if frame_handler_cls == VulkanFrameHandler:
++        if frame_handler_cls == VulkanFrameHandler and not settings.get_hardware_decoder():
+             settings.set_hardware_decoder("vulkan")
+-        elif frame_handler_cls == CudaFrameHandler:
++        elif frame_handler_cls == CudaFrameHandler and not settings.get_hardware_decoder():
+             settings.set_hardware_decoder("cuda")
+         
+         connect_info = ChiakiPySessionConnectInfo(
 @@ -63,6 +64,7 @@ class Session:
              zoom=registration.zoom,
              stretch=registration.stretch,
@@ -124,6 +132,33 @@ index c791576..c7d64b3 100644
      bind_event_source<const ChiakiRegisteredHost &>(m, "RegisteredHostEventSource", "RegisteredHostEventSourceSubscription");
      bind_event_source<ChiakiRegistEvent *>(m, "RegistEventSource", "RegistEventSourceSubscription",
          py::return_value_policy::reference,
+diff --git a/pybind/bindings/pydef_frame_handler.cpp b/pybind/bindings/pydef_frame_handler.cpp
+index 9001242..ca5d6d0 100644
+--- a/pybind/bindings/pydef_frame_handler.cpp
++++ b/pybind/bindings/pydef_frame_handler.cpp
+@@ -55,6 +55,22 @@ void py_init_frame_handler(py::module_ &m)
+     pyClassVulkanFrame.def_property_readonly("data", &VulkanFrame::data, "Raw per-plane pointers / handles (integers).");
+     pyClassVulkanFrame.def_property_readonly("linesize", &VulkanFrame::linesize, "Row stride in bytes for each entry of `data`.");
+     pyClassVulkanFrame.def_property_readonly("device_hwctx", &VulkanFrame::device_hwctx, "Address of the hardware device context struct (AVVulkanDeviceContext*, AVCUDADeviceContext*, ...) the frame lives on.");
++    pyClassVulkanFrame.def_property_readonly("cv_pixel_buffer", [](const VulkanFrame &f) -> uintptr_t {
++        f.require_frame();
++        return f.frame->format == AV_PIX_FMT_VIDEOTOOLBOX ? reinterpret_cast<uintptr_t>(f.frame->data[3]) : 0;
++    }, "CoreVideo CVPixelBufferRef handle when decoded via VideoToolbox, else 0.");
++    pyClassVulkanFrame.def_property_readonly("color_trc", [](const VulkanFrame &f) -> int {
++        f.require_frame();
++        return static_cast<int>(f.frame->color_trc);
++    }, "AVColorTransferCharacteristic of the decoded frame (16 = SMPTE2084 PQ, 18 = ARIB STD-B67 HLG).");
++    pyClassVulkanFrame.def_property_readonly("colorspace", [](const VulkanFrame &f) -> int {
++        f.require_frame();
++        return static_cast<int>(f.frame->colorspace);
++    }, "AVColorSpace of the decoded frame (9 = BT2020_NCL, 1 = BT709).");
++    pyClassVulkanFrame.def_property_readonly("color_range", [](const VulkanFrame &f) -> int {
++        f.require_frame();
++        return static_cast<int>(f.frame->color_range);
++    }, "AVColorRange of the decoded frame (1 = MPEG/limited, 2 = JPEG/full).");
+ 
+ 
+ 
 diff --git a/pybind/bindings/pydef_session.cpp b/pybind/bindings/pydef_session.cpp
 index d43d22d..7d4ab8f 100644
 --- a/pybind/bindings/pydef_session.cpp

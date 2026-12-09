@@ -23,7 +23,7 @@ from .i18n import N_, tr
 from .inputs import BUTTONS, PlayerInputs, PointerHider
 from .motion import GRAVITY, REST, OrientationTracker
 from .native_window import follow_spaces
-from . import window_place
+from . import metal_video, window_place
 from .player_ui import CREAM, INK, YELLOW, PlayerBar, pixel_font
 from .remote_control import RemoteControl
 from .text_entry import TextEntry
@@ -491,12 +491,17 @@ class ScaledVideoWidget(CpuVideoWidget):
 
 
 stream_display.CpuVideoWidget = ScaledVideoWidget
+if sys.platform == 'darwin' and metal_video.available():
+    stream_display.VulkanVideoWidget = metal_video.MetalVideoWidget
 
 
 def describe_video(cp_session):
-    """'HEVC · hardware' or 'H.264 · software', for the stream statistics."""
+    """'HEVC HDR · Metal', 'HEVC · hardware' or 'H.264 · software', for the stream statistics."""
     try:
-        codec = 'HEVC' if 'H265' in str(cp_session.get_video_profile().codec) else 'H.264'
+        codec_str = str(cp_session.get_video_profile().codec)
+        codec = 'HEVC HDR' if 'HDR' in codec_str else 'HEVC' if 'H265' in codec_str else 'H.264'
+        if sys.platform == 'darwin' and metal_video.available() and cp_session.has_hardware_decoder():
+            return f'{codec} · Metal'
         decoder = 'hardware' if cp_session.has_hardware_decoder() else 'software'
         return f'{codec} · {decoder} decoding'
     except Exception:

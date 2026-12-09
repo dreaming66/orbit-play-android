@@ -68,6 +68,9 @@ class DualSenseUsbManager(private val context: Context) {
     private var playerIndex = 0
     private var micMutedLed = false
     private val usbIoExecutor = Executors.newSingleThreadExecutor()
+    private val txReportBuf = ByteArray(48)
+    @Volatile
+    private var reportPending = false
 
     private var registered = false
     private val usbReceiver = object : BroadcastReceiver() {
@@ -250,13 +253,15 @@ class DualSenseUsbManager(private val context: Context) {
             if (!enabled) {
                 triggerLeftType = 0
                 triggerRightType = 0
-                triggerLeftData = ByteArray(10)
-                triggerRightData = ByteArray(10)
+                triggerLeftData.fill(0)
+                triggerRightData.fill(0)
             } else {
                 triggerLeftType = typeLeft and 0xFF
                 triggerRightType = typeRight and 0xFF
-                triggerLeftData = leftBytes.copyOf(10)
-                triggerRightData = rightBytes.copyOf(10)
+                triggerLeftData.fill(0)
+                triggerRightData.fill(0)
+                System.arraycopy(leftBytes, 0, triggerLeftData, 0, minOf(leftBytes.size, 10))
+                System.arraycopy(rightBytes, 0, triggerRightData, 0, minOf(rightBytes.size, 10))
             }
         }
         sendOutputReport()
@@ -341,45 +346,47 @@ class DualSenseUsbManager(private val context: Context) {
     }.toByte()
 
     private fun sendOutputReport() {
-        val conn: UsbDeviceConnection
-        val ep: UsbEndpoint?
-        val intfId: Int
-        val buf = ByteArray(48)
         synchronized(lock) {
-            conn = connection ?: return
-            ep = outEndpoint
-            intfId = usbInterface?.id ?: 0
-            buf[0] = 0x02 // DualSense USB output report ID
-            buf[1] = 0xFF.toByte() // valid_flag0: motor rumble + R2/L2 triggers + mic mute
-            buf[2] = 0xF7.toByte() // valid_flag1: lightbar + player LEDs + motor power reduction (0x40)
-            buf[3] = rumbleRight.toByte()
-            buf[4] = rumbleLeft.toByte()
-            buf[9] = if (micMutedLed) 0x01 else 0x00
-            buf[10] = if (micMutedLed) 0x10 else 0x00
-            // Right trigger (bytes 11..21)
-            buf[11] = triggerRightType.toByte()
-            System.arraycopy(triggerRightData, 0, buf, 12, 10)
-            // Left trigger (bytes 22..32)
-            buf[22] = triggerLeftType.toByte()
-            System.arraycopy(triggerLeftData, 0, buf, 23, 10)
-            // rgucUnknown1[4] at report byte 37: packed trigger(high nibble) | haptic/rumble(low nibble)
-            buf[37] = ((triggerIntensity and 0xF0) or (hapticIntensity and 0x0F)).toByte()
-            // Lightbar + Player LEDs
-            buf[42] = 0x02 // lightbar brightness enable
-            buf[43] = 0x00 // lightbar_setup
-            buf[44] = playerLedMask(playerIndex)
-            buf[45] = ledR.toByte()
-            buf[46] = ledG.toByte()
-            buf[47] = ledB.toByte()
+            if (connection == null) return
+            if (reportPending) return
+            reportPending = true
         }
         usbIoExecutor.execute {
-            try {
-                val sent = if (ep != null) conn.bulkTransfer(ep, buf, buf.size, 40) else -1
-                if (sent <= 0) {
-                    // HID SET_REPORT (Output report 0x02) fallback if interrupt OUT transfer isn't accepted
-                    conn.controlTransfer(0x21, 0x09, 0x0202, intfId, buf, buf.size, 40)
+            val conn: UsbDeviceConnection
+            val ep: UsbEndpoint?
+            val intfId: Int
+            synchronized(lock) {
+                reportPending = false
+                conn = connection ?: return@execute
+                ep = outEndpoint
+                intfId = usbInterface?.id ?: 0
+                val buf = txReportBuf
+                buf.fill(0)
+                buf[0] = 0x02 // DualSense USB output report ID
+                buf[1] = 0xFF.toByte() // valid_flag0: motor rumble + R2/L2 triggers + mic mute
+                buf[2] = 0xF7.toByte() // valid_flag1: lightbar + player LEDs + motor power reduction (0x40)
+                buf[3] = rumbleRight.toByte()
+                buf[4] = rumbleLeft.toByte()
+                buf[9] = if (micMutedLed) 0x01 else 0x00
+                buf[10] = if (micMutedLed) 0x10 else 0x00
+                buf[11] = triggerRightType.toByte()
+                System.arraycopy(triggerRightData, 0, buf, 12, 10)
+                buf[22] = triggerLeftType.toByte()
+                System.arraycopy(triggerLeftData, 0, buf, 23, 10)
+                buf[37] = ((triggerIntensity and 0xF0) or (hapticIntensity and 0x0F)).toByte()
+                buf[42] = 0x02
+                buf[43] = 0x00
+                buf[44] = playerLedMask(playerIndex)
+                buf[45] = ledR.toByte()
+                buf[46] = ledG.toByte()
+                buf[47] = ledB.toByte()
+                try {
+                    val sent = if (ep != null) conn.bulkTransfer(ep, buf, buf.size, 40) else -1
+                    if (sent <= 0) {
+                        conn.controlTransfer(0x21, 0x09, 0x0202, intfId, buf, buf.size, 40)
+                    }
+                } catch (_: Exception) {
                 }
-            } catch (_: Exception) {
             }
         }
     }

@@ -24,6 +24,8 @@ __pycache__/
 dist/
 macos/dist/
 macos/resources/*.elf
+macos/resources/*.dylib
+macos/resources/OrbitPlayWeb
 macos/.state/
 
 # Rust target output for native-link

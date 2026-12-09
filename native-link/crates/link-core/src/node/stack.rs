@@ -81,7 +81,7 @@ impl Stack {
                 }
             }
         }
-        self.device.rx.push_back(packet.to_vec());
+        self.device.push_rx(packet);
     }
 
     pub fn set_forwards(&mut self, forwards: &[Forward]) {

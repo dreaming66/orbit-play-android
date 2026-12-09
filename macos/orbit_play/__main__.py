@@ -53,6 +53,53 @@ def main():
     finished = threading.Event()
     try:
         if args.desktop:
+            if sys.platform == "darwin":
+                from .runtime import ROOT
+                import subprocess
+                web_bin = None
+                for candidate in (
+                    Path(sys.executable).parent / "OrbitPlayWeb",
+                    ROOT / "resources/OrbitPlayWeb",
+                    Path(__file__).resolve().parent.parent / "resources/OrbitPlayWeb",
+                ):
+                    if candidate.is_file():
+                        web_bin = candidate
+                        break
+                if web_bin is not None:
+                    # Read macOS preferred languages without importing PyQt6 (~1s saved on cold start).
+                    langs = []
+                    try:
+                        raw = subprocess.check_output(
+                            ["defaults", "read", "-g", "AppleLanguages"],
+                            text=True, timeout=2, stderr=subprocess.DEVNULL
+                        )
+                        import re as _re
+                        langs = _re.findall(r'"?([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,4})*)"?', raw)
+                    except Exception:
+                        pass
+                    service.follow_system(langs)
+                    from .storage import copy_name
+                    name = copy_name(args.state_dir)
+                    title = "Orbit Play" + (f" · {name}" if name else "")
+                    icon = ROOT / "resources/orbit-play.png" if getattr(sys, "frozen", False) else ROOT / "web/brand/icon.png"
+                    web_proc = subprocess.Popen(
+                        [str(web_bin), "--url", server.url, "--title", title, "--icon", str(icon)],
+                        stdin=subprocess.PIPE,
+                    )
+                    def _quit_web():
+                        try:
+                            if web_proc.stdin:
+                                web_proc.stdin.write(b"QUIT\n")
+                                web_proc.stdin.flush()
+                        except Exception:
+                            pass
+                        web_proc.terminate()
+                    service.quit_app = _quit_web
+                    if shortcut is not None:
+                        service.after_shortcut = service.quit_app
+                        service.start("shortcut", shortcut)
+                    web_proc.wait()
+                    return
             from PyQt6.QtCore import QMetaObject, Qt, QUrl
             from PyQt6.QtGui import QIcon
             from PyQt6.QtWidgets import QApplication, QFileDialog

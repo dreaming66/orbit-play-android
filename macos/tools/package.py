@@ -121,6 +121,9 @@ def nest_player(app):
         info, CFBundleIdentifier=info["CFBundleIdentifier"] + ".player", CFBundleName="Orbit Play Player",
         CFBundleDisplayName="Orbit Play Player", CFBundleExecutable="OrbitPlayPlayer")))
     for bundle in (player.parent, app):
+        for res_bin in (player / "Resources/resources/liborbit_metal.dylib", player / "Resources/resources/OrbitPlayWeb"):
+            if res_bin.is_file():
+                subprocess.run(["codesign", "--force", "--sign", "-", str(res_bin)], check=True)
         subprocess.run(["codesign", "--force", "--sign", "-", str(bundle)], check=True)
 
 
@@ -274,6 +277,24 @@ def main():
         shutil.rmtree(resources)
     resources.mkdir(parents=True)
     subprocess.run([sys.executable, str(ROOT / "tools/build-icon.py")], env=dict(os.environ, ORBIT_PLAY_BUILD=str(BUILD)), check=True)
+    if SYSTEM == "macos":
+        metal_src = ROOT / "native_macos/orbit_metal.mm"
+        web_src = ROOT / "native_macos/OrbitPlayWeb.swift"
+        if metal_src.is_file():
+            subprocess.run([
+                "/usr/bin/clang++", "-std=c++17", "-O2", "-shared", "-fobjc-arc",
+                "-arch", MACHINE, "-mmacosx-version-min=15.0",
+                "-install_name", "@rpath/liborbit_metal.dylib",
+                "-framework", "AppKit", "-framework", "Metal", "-framework", "QuartzCore",
+                "-framework", "CoreVideo", "-framework", "CoreFoundation", "-framework", "CoreGraphics",
+                str(metal_src), "-o", str(resources / "liborbit_metal.dylib"),
+            ], check=True)
+        if web_src.is_file():
+            swift_target = f"{'arm64' if MACHINE == 'arm64' else 'x86_64'}-apple-macos15.0"
+            subprocess.run([
+                "swiftc", "-O", "-target", swift_target,
+                str(web_src), "-o", str(resources / "OrbitPlayWeb"),
+            ], check=True)
     shutil.copy2(helper, resources / "orbit-play.elf")
     (resources / "helper.json").write_text(json.dumps({"sha256": digest(helper), "version": version, "hardware_verified": False}, indent=2) + "\n")
     collect_notices(BUILD / "notices")

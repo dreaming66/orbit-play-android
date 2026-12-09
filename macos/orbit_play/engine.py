@@ -67,13 +67,15 @@ def main():
                 raise RuntimeError('The patched native engine is missing; run make setup.')
             from chiaki_py.gui import StreamDisplay
             from dualsense_py.backends import SDL3Backend
-            from PyQt6.QtWebEngineWidgets import QWebEngineView
+            from PyQt6.QtWidgets import QApplication
             import miniaudio
             import sdl3
+            from . import metal_video
             from .settings import native, defaults
             settings = native(defaults())
             assert settings.get_bitrate_local_ps5() == defaults()["bitrate"]
             print(json.dumps({"engine": "ok", "engine_version": engine_version,
+                              "metal": metal_video.available(),
                               "sdl_version": sdl3.SDL_GetVersion()}))
         except Exception:
             # Import diagnostics are safe here: this action contains no credentials.
@@ -82,7 +84,7 @@ def main():
             sys.exit(1)
         return
     from chiaki_py import HostRegistration, register_host, Session
-    from chiaki_py.lib import Target
+    from chiaki_py.lib import Target, CpuFrameHandler, VulkanFrameHandler
     if request["action"] == "register":
         registration = register(request, register_host, Target.PS5_1)
         sys.stdout.write(registration.model_dump_json())
@@ -96,9 +98,16 @@ def main():
     registration = HostRegistration.model_validate(request["registration"])
     # The parent enforces a connection deadline. The marker contains no secrets.
     from .settings import native, validate
+    from . import metal_video
     from chiaki_py.session import SessionConnectError
     preferences = validate(request.get("settings", {}))
-    session = Session(registration, settings=native(preferences), keyboard=preferences['keyboard'])
+    frame_handler_cls = (
+        VulkanFrameHandler
+        if sys.platform == "darwin" and preferences["hardware_decoding"] and metal_video.available()
+        else CpuFrameHandler
+    )
+    session = Session(registration, frame_handler_cls=frame_handler_cls,
+                      settings=native(preferences), keyboard=preferences['keyboard'])
     reasons = []
     def ended(reason):
         if int(reason) > 1:

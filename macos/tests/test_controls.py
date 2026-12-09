@@ -85,6 +85,8 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual((native.get_codec_local_ps5(), native.get_codec_remote_ps5()), (Codec.H265, Codec.H265))
         self.assertEqual(native.get_hardware_decoder(), 'd3d11va')
         self.assertEqual(native.get_rumble_haptics_intensity(), RumbleHapticsIntensity.Normal)
+        hdr = settings.native({'codec': 'hevc_hdr'})
+        self.assertEqual((hdr.get_codec_local_ps5(), hdr.get_codec_remote_ps5()), (Codec.H265_HDR, Codec.H265_HDR))
         native = settings.native({'hardware_decoding': False, 'rumble': 'off'})
         self.assertEqual(native.get_codec_local_ps5(), Codec.H264)
         self.assertEqual(native.get_hardware_decoder(), '')

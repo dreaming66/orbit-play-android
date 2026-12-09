@@ -6,7 +6,7 @@
   "chiaki_ng_commit": "0c4a45df0cae2af2ba2daef84e881850b07038a3",
   "pybind11_commit": "f5fbe867d2d26e4a0a9177a51f6e568868ad3dc8",
   "patch": "chiaki-py-0.3.3-orbitplay.patch",
-  "patch_sha256": "94750a4bd99f424514269f9306c06127404b58257a63da830096a6c54d81cfa1",
+  "patch_sha256": "ea225b775be7f719569bd8d8a30cd385a542e623852380e487137e48517305e8",
   "chiaki_ng_patch": "chiaki-ng-0c4a45df-orbitplay.patch",
   "chiaki_ng_patch_sha256": "08f9b700ea78a03c8307a35ef77e862a0a4a98523faa4507f53fcccaf2896f23"
 }

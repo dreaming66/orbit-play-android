@@ -206,6 +206,33 @@ data class ControllerState(
         val TOUCHPAD_HEIGHT: UShort = 942U
     }
 
+    fun mergeFrom(a: ControllerState, b: ControllerState) {
+        buttons = a.buttons or b.buttons
+        l2State = maxOf(a.l2State, b.l2State)
+        r2State = maxOf(a.r2State, b.r2State)
+        leftX = maxAbs(a.leftX, b.leftX)
+        leftY = maxAbs(a.leftY, b.leftY)
+        rightX = maxAbs(a.rightX, b.rightX)
+        rightY = maxAbs(a.rightY, b.rightY)
+        val count = minOf(touches.size, a.touches.size, b.touches.size)
+        for (i in 0 until count) {
+            val src = if (a.touches[i].id >= 0) a.touches[i] else b.touches[i]
+            touches[i].x = src.x
+            touches[i].y = src.y
+            touches[i].id = src.id
+        }
+        gyroX = a.gyroX
+        gyroY = a.gyroY
+        gyroZ = a.gyroZ
+        accelX = a.accelX
+        accelY = a.accelY
+        accelZ = a.accelZ
+        orientX = a.orientX
+        orientY = a.orientY
+        orientZ = a.orientZ
+        orientW = a.orientW
+    }
+
     infix fun or(o: ControllerState) = ControllerState(
         buttons = buttons or o.buttons,
         l2State = maxOf(l2State, o.l2State),

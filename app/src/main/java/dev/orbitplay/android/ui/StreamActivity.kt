@@ -43,6 +43,8 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private lateinit var rootLayout: FrameLayout
     private lateinit var surfaceView: SurfaceView
+    private val controllerLock = Any()
+    private val mergedControllerState = ControllerState()
     private lateinit var touchControlsView: TouchControlsView
     private lateinit var hudOverlay: LinearLayout
     private lateinit var statsText: TextView
@@ -676,12 +678,13 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private fun pushMergedControllerState() {
         val hw = controllerManager.buildControllerState()
-        val merged = if (touchMode != TouchControlMode.HIDDEN) {
-            hw or touchControlsView.currentState()
+        val stateToSend = if (touchMode != TouchControlMode.HIDDEN) {
+            mergedControllerState.mergeFrom(hw, touchControlsView.currentState())
+            mergedControllerState
         } else {
             hw
         }
-        session?.setControllerState(merged)
+        session?.setControllerState(stateToSend)
     }
 
     override fun onResume() {

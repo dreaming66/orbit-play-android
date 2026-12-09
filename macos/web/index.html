@@ -86,6 +86,7 @@
         <fieldset id="codec" class="choice-group" aria-describedby="codec-hint"><legend data-i18n>Video codec</legend><div class="choices">
           <label><input type="radio" name="codec" value="h264" checked><span>H.264</span></label>
           <label><input type="radio" name="codec" value="hevc"><span>HEVC</span></label>
+          <label><input type="radio" name="codec" value="hevc_hdr"><span data-i18n>H.265 HDR 10-bit</span></label>
         </div><p id="codec-hint" class="fine-print" data-i18n>HEVC (H.265) gives a sharper picture at the same bitrate. It needs more from computers that decode it without hardware help.</p></fieldset>
         <label for="bitrate" data-i18n>Bitrate · Mbps</label><div class="stepper"><button id="bitrate-down" type="button" aria-label="Decrease bitrate">−</button><input id="bitrate" type="text" inputmode="decimal" role="spinbutton" aria-valuemin="1" aria-valuemax="50" aria-valuenow="10" aria-describedby="bitrate-error" autocomplete="off" required><button id="bitrate-up" type="button" aria-label="Increase bitrate">+</button></div>
         <p id="bitrate-error" class="field-error" role="alert" hidden></p>

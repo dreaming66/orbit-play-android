@@ -20,6 +20,7 @@ import dev.orbitplay.android.data.FaceButtonLayout
 import dev.orbitplay.android.data.PlaybackSettings
 import dev.orbitplay.android.data.RumbleStrength
 import dev.orbitplay.android.lib.ControllerState
+import dev.orbitplay.android.lib.ControllerTouch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,6 +99,8 @@ class BluetoothControllerManager(
     private var rawR2 = 0f
     private val activePadTouches = HashMap<Int, UByte>()
     private val controllerTouchPadState = ControllerState()
+    private val cachedControllerState = ControllerState()
+    private val cachedPadTouches = arrayOf(ControllerTouch(), ControllerTouch())
 
     private var stateCallback: ((ControllerState) -> Unit)? = null
     private var micToggleCallback: (() -> Unit)? = null
@@ -429,18 +432,14 @@ class BluetoothControllerManager(
 
         val lxRaw = event.getAxisValue(MotionEvent.AXIS_X)
         val lyRaw = event.getAxisValue(MotionEvent.AXIS_Y)
-        val (lx, ly) = radialDeadzone(lxRaw, lyRaw)
-        rawLeftX = lx
-        rawLeftY = ly
+        applyLeftDeadzone(lxRaw, lyRaw)
 
         // Standard right stick is Z / RZ; fallback to RX / RY for Xbox/some Android mappings
         val hasZ = dev.getMotionRange(MotionEvent.AXIS_Z, event.source) != null
         val hasRZ = dev.getMotionRange(MotionEvent.AXIS_RZ, event.source) != null
         val rxRaw = if (hasZ) event.getAxisValue(MotionEvent.AXIS_Z) else event.getAxisValue(MotionEvent.AXIS_RX)
         val ryRaw = if (hasRZ) event.getAxisValue(MotionEvent.AXIS_RZ) else event.getAxisValue(MotionEvent.AXIS_RY)
-        val (rx, ry) = radialDeadzone(rxRaw, ryRaw)
-        rawRightX = rx
-        rawRightY = ry
+        applyRightDeadzone(rxRaw, ryRaw)
 
         val lt = maxOf(
             event.getAxisValue(MotionEvent.AXIS_LTRIGGER),
@@ -609,13 +608,28 @@ class BluetoothControllerManager(
         }
     }
 
-    private fun radialDeadzone(x: Float, y: Float, dz: Float = 0.08f): Pair<Float, Float> {
+    private fun applyLeftDeadzone(x: Float, y: Float, dz: Float = 0.08f) {
         val mag = hypot(x, y)
-        if (mag < dz) return Pair(0f, 0f)
-        val clamped = mag.coerceAtMost(1f)
-        val scaled = (clamped - dz) / (1f - dz)
-        val factor = scaled / mag
-        return Pair((x * factor).coerceIn(-1f, 1f), (y * factor).coerceIn(-1f, 1f))
+        if (mag < dz) {
+            rawLeftX = 0f
+            rawLeftY = 0f
+            return
+        }
+        val factor = ((mag.coerceAtMost(1f) - dz) / (1f - dz)) / mag
+        rawLeftX = (x * factor).coerceIn(-1f, 1f)
+        rawLeftY = (y * factor).coerceIn(-1f, 1f)
+    }
+
+    private fun applyRightDeadzone(x: Float, y: Float, dz: Float = 0.08f) {
+        val mag = hypot(x, y)
+        if (mag < dz) {
+            rawRightX = 0f
+            rawRightY = 0f
+            return
+        }
+        val factor = ((mag.coerceAtMost(1f) - dz) / (1f - dz)) / mag
+        rawRightX = (x * factor).coerceIn(-1f, 1f)
+        rawRightY = (y * factor).coerceIn(-1f, 1f)
     }
 
     private fun activeSlots(): Set<String> {
@@ -631,16 +645,14 @@ class BluetoothControllerManager(
     }
 
     fun buildControllerState(): ControllerState {
-        val slots = activeSlots()
         var mask = 0U
         var digitalL2 = false
         var digitalR2 = false
         var micPressed = false
 
         val mapping = settings.padMapping
-        for (slot in slots) {
-            val action = mapping[slot] ?: continue
-            when (action) {
+        fun applySlot(slot: String) {
+            when (mapping[slot]) {
                 "cross" -> mask = mask or ControllerState.BUTTON_CROSS
                 "circle" -> mask = mask or ControllerState.BUTTON_MOON
                 "square" -> mask = mask or ControllerState.BUTTON_BOX
@@ -662,6 +674,16 @@ class BluetoothControllerManager(
                 "mic" -> micPressed = true
             }
         }
+        for (slot in rawButtons) {
+            applySlot(slot)
+        }
+        if (touchpadButtonPressed && "touchpad" !in rawButtons) applySlot("touchpad")
+        if (dpadAxisUp && "dpad_up" !in rawButtons) applySlot("dpad_up")
+        if (dpadAxisDown && "dpad_down" !in rawButtons) applySlot("dpad_down")
+        if (dpadAxisLeft && "dpad_left" !in rawButtons) applySlot("dpad_left")
+        if (dpadAxisRight && "dpad_right" !in rawButtons) applySlot("dpad_right")
+        if (rawL2 > 0.25f && "left_trigger" !in rawButtons) applySlot("left_trigger")
+        if (rawR2 > 0.25f && "right_trigger" !in rawButtons) applySlot("right_trigger")
 
         if (micPressed && !lastMicPressed) {
             micToggleCallback?.invoke()
@@ -678,32 +700,40 @@ class BluetoothControllerManager(
         )
 
         val motion = tracker.snapshot()
-        return ControllerState(
-            buttons = mask,
-            l2State = (l2Val * 255f).roundToInt().coerceIn(0, 255).toUByte(),
-            r2State = (r2Val * 255f).roundToInt().coerceIn(0, 255).toUByte(),
-            leftX = (rawLeftX * 32767f).roundToInt().coerceIn(-32767, 32767).toShort(),
-            leftY = (rawLeftY * 32767f).roundToInt().coerceIn(-32767, 32767).toShort(),
-            rightX = (rawRightX * 32767f).roundToInt().coerceIn(-32767, 32767).toShort(),
-            rightY = (rawRightY * 32767f).roundToInt().coerceIn(-32767, 32767).toShort(),
-            touches = controllerTouchPadState.touches.map { it.copy() }.toTypedArray(),
-            gyroX = motion.gyroX,
-            gyroY = motion.gyroY,
-            gyroZ = motion.gyroZ,
-            accelX = motion.accelX,
-            accelY = motion.accelY,
-            accelZ = motion.accelZ,
-            orientX = motion.orientX,
-            orientY = motion.orientY,
-            orientZ = motion.orientZ,
+        val srcTouches = controllerTouchPadState.touches
+        for (i in 0 until minOf(cachedPadTouches.size, srcTouches.size)) {
+            cachedPadTouches[i].x = srcTouches[i].x
+            cachedPadTouches[i].y = srcTouches[i].y
+            cachedPadTouches[i].id = srcTouches[i].id
+        }
+        return cachedControllerState.apply {
+            buttons = mask
+            l2State = (l2Val * 255f).roundToInt().coerceIn(0, 255).toUByte()
+            r2State = (r2Val * 255f).roundToInt().coerceIn(0, 255).toUByte()
+            leftX = (rawLeftX * 32767f).roundToInt().coerceIn(-32767, 32767).toShort()
+            leftY = (rawLeftY * 32767f).roundToInt().coerceIn(-32767, 32767).toShort()
+            rightX = (rawRightX * 32767f).roundToInt().coerceIn(-32767, 32767).toShort()
+            rightY = (rawRightY * 32767f).roundToInt().coerceIn(-32767, 32767).toShort()
+            touches = cachedPadTouches
+            gyroX = motion.gyroX
+            gyroY = motion.gyroY
+            gyroZ = motion.gyroZ
+            accelX = motion.accelX
+            accelY = motion.accelY
+            accelZ = motion.accelZ
+            orientX = motion.orientX
+            orientY = motion.orientY
+            orientZ = motion.orientZ
             orientW = motion.orientW
-        )
+        }
     }
 
     private fun emitState() {
-        val currentList = _snapshot.value.allControllers
-        val activeInfo = currentList.firstOrNull { it.deviceId == activeDeviceId }
-        publishSnapshot(currentList, activeInfo)
+        if (_snapshot.subscriptionCount.value > 0) {
+            val currentList = _snapshot.value.allControllers
+            val activeInfo = currentList.firstOrNull { it.deviceId == activeDeviceId }
+            publishSnapshot(currentList, activeInfo)
+        }
         stateCallback?.invoke(buildControllerState())
     }
 
