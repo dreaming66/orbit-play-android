@@ -75,7 +75,7 @@ final class OrbitWebAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         )
         contentController.addUserScript(disableContextMenu)
 
-        let rect = NSRect(x: 0, y: 0, width: 1120, height: 820)
+        let rect = NSRect(x: 0, y: 0, width: 1080, height: 780)
         window = NSWindow(
             contentRect: rect,
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -83,13 +83,15 @@ final class OrbitWebAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             defer: false
         )
         window.title = config.title
-        window.minSize = NSSize(width: 420, height: 580)
+        window.minSize = NSSize(width: 440, height: 600)
+        window.isMovableByWindowBackground = true
         window.center()
         window.delegate = self
 
         webView = NoContextMenuWebView(frame: rect, configuration: webConfig)
         webView.navigationDelegate = self
         webView.autoresizingMask = [.width, .height]
+        webView.setValue(false, forKey: "drawsBackground")
         window.contentView = webView
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)

@@ -210,8 +210,13 @@ void *orbit_metal_attach(uintptr_t nsview_ptr) {
     layer.colorspace = ctx->sdrColorSpace;
     layer.framebufferOnly = YES;
     layer.presentsWithTransaction = NO;
-    layer.displaySyncEnabled = NO;
+    layer.displaySyncEnabled = YES;
+    if (@available(macOS 10.13.2, *)) {
+        layer.maximumDrawableCount = 3;
+    }
+    layer.needsDisplayOnBoundsChange = NO;
     layer.opaque = YES;
+    layer.zPosition = -1.0;
     layer.autoresizingMask = kCALayerWidthSizable | kCALayerHeightSizable;
     double backing = view.window ? view.window.backingScaleFactor : 2.0;
     ctx->scale = backing > 0 ? backing : 2.0;
@@ -220,7 +225,7 @@ void *orbit_metal_attach(uintptr_t nsview_ptr) {
     layer.frame = view.bounds;
     layer.contentsScale = ctx->scale;
     layer.drawableSize = CGSizeMake(ctx->width * ctx->scale, ctx->height * ctx->scale);
-    [view.layer addSublayer:layer];
+    [view.layer insertSublayer:layer atIndex:0];
     ctx->layer = layer;
     return ctx;
 }
@@ -330,11 +335,19 @@ int orbit_metal_render(void *raw_ctx, uintptr_t pixel_buf_ptr, int src_w, int sr
     [enc setFragmentTexture:texUV atIndex:1];
     [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     [enc endEncoding];
+
+    // Keep source CVPixelBuffer and bound Metal texture wrappers alive until GPU execution finishes
+    // so VideoToolbox cannot overwrite or recycle the surface mid-scanout (tearing/jelly fix).
+    CVPixelBufferRetain(px);
+    [cmd addCompletedHandler:^(id<MTLCommandBuffer> _Nonnull) {
+        CFRelease(yRef);
+        CFRelease(uvRef);
+        CVPixelBufferRelease(px);
+    }];
+
     [cmd presentDrawable:drawable];
     [cmd commit];
 
-    CFRelease(yRef);
-    CFRelease(uvRef);
     if ((++ctx->frameCounter & 63u) == 0u) {
         CVMetalTextureCacheFlush(ctx->texCache, 0);
     }

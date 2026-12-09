@@ -628,5 +628,15 @@
  "{key} removed from {action}.": "{key} removed from {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.",
  "{value0} is assigned to more than one action.": "{value0} is assigned to more than one action.",
- "← Main menu": "← Main menu"
+ "← Main menu": "← Main menu",
+ "Appearance": "Appearance",
+ "Theme": "Theme",
+ "Follow system": "Follow system",
+ "Light": "Light",
+ "Dark": "Dark",
+ "Toggle light or dark theme": "Toggle light or dark theme",
+ "Show performance HUD": "Show performance HUD",
+ "Display compact FPS, latency and packet loss in the top-left corner of the stream window.": "Display compact FPS, latency and packet loss in the top-left corner of the stream window.",
+ "HUD": "HUD",
+ "On": "On"
 }

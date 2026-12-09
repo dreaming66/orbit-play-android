@@ -42,12 +42,39 @@ const menuItems = [...document.querySelectorAll('.menu-item')];
 function selectMenu(item) {
   menuItems.forEach(button => button.classList.toggle('selected', button === item));
 }
+const CODEC_LABELS = {h264: 'H.264', hevc: 'HEVC', hevc_hdr: 'H.265 HDR 10-bit'};
+function applyTheme(theme) {
+  const mode = (theme === 'light' || theme === 'dark') ? theme
+    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = mode;
+  const meta = $('meta-theme-color');
+  if (meta) meta.content = mode === 'light' ? '#F3F6FB' : '#070A11';
+}
+function syncNavActive() {
+  const activeId = $('settings-dialog').open ? 'settings'
+    : $('controls-dialog').open ? 'controls'
+    : $('app-settings-dialog').open ? 'app-settings'
+    : screen === 'console' ? 'console' : 'home';
+  for (const id of ['home', 'settings', 'controls', 'console', 'app-settings']) {
+    $(id).classList.toggle('active', id === activeId);
+  }
+}
+function updateLiveQualityPreview() {
+  const el = $('quality-live-preview');
+  if (!el) return;
+  const res = choice('resolution') || 720;
+  const fps = choice('fps') || 60;
+  const codec = choice('codec') || 'h264';
+  const br = Number($('bitrate').value);
+  const mbps = Number.isFinite(br) && br >= 1 && br <= 50 ? br : 10;
+  el.textContent = res + 'p · ' + fps + ' FPS · ' + (CODEC_LABELS[codec] || 'H.264') + ' · ' + mbps + ' Mbps';
+}
 function showScreen(next) {
   screen = next;
   document.body.dataset.screen = next;
   $('home-screen').hidden = next !== 'home';
   $('console-screen').hidden = next !== 'console';
-  $('home').hidden = next === 'home';
+  syncNavActive();
   render(state);
   const target = next === 'home' ? $('play') :
     state.stage === 'find' ? $('host') : state.stage === 'trust' ? $('code') : $('card-title');
@@ -117,6 +144,11 @@ function syncBitrate() {
   else $('bitrate').removeAttribute('aria-valuenow');
   $('bitrate-down').disabled=$('bitrate').disabled || value<=1;
   $('bitrate-up').disabled=$('bitrate').disabled || value>=50;
+  if($('bitrate-range')){
+    if(Number.isFinite(value) && value>=1 && value<=50) $('bitrate-range').value=String(value);
+    $('bitrate-range').disabled=$('bitrate').disabled;
+  }
+  updateLiveQualityPreview();
 }
 function stepBitrate(direction) {
   if($('bitrate').disabled) return;
@@ -125,6 +157,12 @@ function stepBitrate(direction) {
   fieldError('bitrate'); syncBitrate();
 }
 $('bitrate').addEventListener('input',syncBitrate);
+if($('bitrate-range')) $('bitrate-range').addEventListener('input',()=>{
+  $('bitrate').value=$('bitrate-range').value;
+  fieldError('bitrate');
+  syncBitrate();
+});
+for(const group of ['resolution','fps','codec']) $(group).addEventListener('change',updateLiveQualityPreview);
 $('bitrate-down').addEventListener('click',()=>stepBitrate(-1));
 $('bitrate-up').addEventListener('click',()=>stepBitrate(1));
 $('bitrate').addEventListener('keydown',event=>{
@@ -171,8 +209,36 @@ function render(next) {
   $('review-restore').disabled=busy || !state.can_restore;
   $('settings-user').textContent=state.user ? t('PS5 profile: {user}',{user:state.user}) : t('Connect your PS5 to set up Remote Play.');
   $('settings-versions').textContent=t('App {app} · PS5 helper {helper}',{app:state.version || '—',helper:state.helper_version || t('not verified')})+(state.firmware ? ' · '+t('PS5 firmware {firmware}',{firmware:state.firmware}) : '');
-  const settings = state.settings || {resolution:720,fps:60,bitrate:10000};
-  $('playback-summary').textContent=settings.resolution+'p · '+settings.fps+' fps · '+settings.bitrate/1000+' Mbps'+(settings.codec==='hevc_hdr'?' · HEVC HDR':settings.codec==='hevc'?' · HEVC':'');
+  const settings = state.settings || {resolution:720,fps:60,bitrate:10000,show_hud:true,theme:'system'};
+  applyTheme(settings.theme || 'system');
+  setChoice('theme',settings.theme || 'system');
+  $('app-show-hud').checked=settings.show_hud!==false;
+  const summaryText=settings.resolution+'p · '+settings.fps+' fps · '+settings.bitrate/1000+' Mbps'+(settings.codec==='hevc_hdr'?' · HEVC HDR':settings.codec==='hevc'?' · HEVC':'');
+  $('playback-summary').textContent=summaryText;
+  if($('tile-playback-sub')) $('tile-playback-sub').textContent=summaryText;
+  const hudOn=settings.show_hud!==false;
+  if($('home-hud-pill')) {
+    $('home-hud-pill').textContent=t('HUD')+' · '+t(hudOn ? 'On' : 'Off');
+    $('home-hud-pill').classList.toggle('is-on',hudOn);
+  }
+  const routeBadge=$('home-route-badge');
+  if(routeBadge) {
+    const badgeText=away.route==='away' ? t('Away from home') : (state.host || '');
+    routeBadge.textContent=badgeText;
+    routeBadge.hidden=!badgeText;
+  }
+  if($('tile-console-sub')) {
+    $('tile-console-sub').textContent=state.host ? (consoleLabel(current || {name:state.console_name})+' · '+state.host) : t('Connect your console');
+  }
+  if($('tile-settings-sub')) {
+    const themeMap={system:'Follow system',light:'Light',dark:'Dark'};
+    $('tile-settings-sub').textContent=t(themeMap[settings.theme || 'system'] || 'Appearance');
+  }
+  if($('theme-toggle')) {
+    const lbl=t('Toggle light or dark theme');
+    $('theme-toggle').title=lbl;
+    $('theme-toggle').setAttribute('aria-label',lbl);
+  }
   $('open-update').hidden=!state.update; $('preview-label').hidden=!!state.update;
   $('open-update').textContent=state.update ? t('Orbit Play {version} is out · See what’s new',{version:state.update.version}) : '';
   const updating=busy && lastAction==='update_app';
@@ -192,7 +258,7 @@ function render(next) {
   const stopLabels = {playing:N('Stop playing'),connecting:N('Stop connecting'),passcode:N('Stop connecting'),pairing:N('Stop pairing'),reconnecting:N('Stop reconnecting')};
   $('play').textContent=state.cancellable ? t(stopLabels[stage] || 'Stop') : t('Start playing');
   $('play').disabled=pending || (busy && !state.cancellable);
-  for(const id of ['find','launch','trust','primary','back','host','code','forget','manager-port','loader-port','autostart','game','power-off','away-off','link-server','link-code','away-code','anywhere-trust','anywhere-server','join','save-settings','resolution','fps','codec','bitrate','hardware-decoding','picture','sound','keyboard','remote-control','reconnect','rumble','triggers','haptics','save-controls']) $(id).disabled=busy;
+  for(const id of ['find','launch','trust','primary','back','host','code','forget','manager-port','loader-port','autostart','game','power-off','away-off','link-server','link-code','away-code','anywhere-trust','anywhere-server','join','save-settings','resolution','fps','codec','bitrate','bitrate-range','hardware-decoding','show-hud','picture','sound','keyboard','remote-control','reconnect','rumble','triggers','haptics','save-controls','app-show-hud','theme-choice','home-hud-pill']) $(id).disabled=busy;
   $('send-passcode').disabled=pending;
   syncPickers();
   syncBitrate();
@@ -469,23 +535,53 @@ $('play').addEventListener('click',()=>{
   else if(state.stage==='ready' || (state.paired && ['find','pair'].includes(state.stage))) act('play');
   else showScreen('console');
 });
-$('settings').addEventListener('click',()=>{
-  const settings=state.settings || {resolution:720,fps:60,bitrate:10000,reconnect:true};
+function openPlaybackDialog() {
+  const settings=state.settings || {resolution:720,fps:60,bitrate:10000,reconnect:true,show_hud:true};
   setChoice('resolution',settings.resolution); setChoice('fps',settings.fps); setChoice('codec',settings.codec || 'h264'); $('bitrate').value=settings.bitrate/1000; $('reconnect').checked=settings.reconnect;
-  $('hardware-decoding').checked=settings.hardware_decoding!==false; setChoice('rumble',settings.rumble || 'normal');
+  $('hardware-decoding').checked=settings.hardware_decoding!==false; $('show-hud').checked=settings.show_hud!==false; setChoice('rumble',settings.rumble || 'normal');
   $('triggers').checked=settings.triggers!==false; $('haptics').checked=settings.haptics!==false; $('sound').checked=settings.sound!==false;
   setChoice('picture',settings.picture || 'fit'); $('keyboard').checked=settings.keyboard!==false; $('remote-control').checked=settings.remote_control===true;
   $('power-off').checked=settings.power_off===true; $('fullscreen').checked=settings.fullscreen===true;
   fieldError('bitrate'); syncBitrate();
   $('settings-dialog').showModal();
+  syncNavActive();
   render(state);
+}
+$('settings').addEventListener('click',openPlaybackDialog);
+$('home-go-playback').addEventListener('click',openPlaybackDialog);
+$('home-quality-pill').addEventListener('click',openPlaybackDialog);
+$('home-go-controls').addEventListener('click',()=>$('controls').click());
+$('home-go-console').addEventListener('click',()=>showScreen('console'));
+$('home-go-settings').addEventListener('click',()=>$('app-settings').click());
+$('home-hud-pill').addEventListener('click',()=>{
+  const nextHud=!(state.settings && state.settings.show_hud!==false);
+  act('settings',{show_hud:nextHud});
+});
+$('theme-toggle').addEventListener('click',()=>{
+  const mode=document.documentElement.dataset.theme==='light' ? 'dark' : 'light';
+  applyTheme(mode);
+  act('settings',{theme:mode});
+});
+$('theme-choice').addEventListener('change',()=>{
+  const nextTheme=choice('theme') || 'system';
+  applyTheme(nextTheme);
+  act('settings',{theme:nextTheme});
+});
+$('app-show-hud').addEventListener('change',()=>{
+  act('settings',{show_hud:$('app-show-hud').checked});
+});
+for(const dlgId of ['settings-dialog','controls-dialog','app-settings-dialog']) {
+  $(dlgId).addEventListener('close',syncNavActive);
+}
+if(window.matchMedia) window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{
+  applyTheme((state.settings || {}).theme || 'system');
 });
 $('quality-form').addEventListener('submit',event=>{
   event.preventDefault();
   const bitrate=Number($('bitrate').value);
   if(!fieldError('bitrate',Number.isFinite(bitrate) && bitrate>=1 && bitrate<=50 && Number.isInteger(bitrate*2)?'':t('Choose 1–50 Mbps, in steps of 0.5.'))) return;
   act('settings',{resolution:Number(choice('resolution')),fps:Number(choice('fps')),codec:choice('codec'),bitrate:Math.round(bitrate*1000),
-    hardware_decoding:$('hardware-decoding').checked,reconnect:$('reconnect').checked,rumble:choice('rumble'),
+    hardware_decoding:$('hardware-decoding').checked,show_hud:$('show-hud').checked,reconnect:$('reconnect').checked,rumble:choice('rumble'),
     triggers:$('triggers').checked,haptics:$('haptics').checked,sound:$('sound').checked,picture:choice('picture'),keyboard:$('keyboard').checked,remote_control:$('remote-control').checked,power_off:$('power-off').checked,fullscreen:$('fullscreen').checked});
 });
 let dismissedReview=false;
@@ -669,6 +765,7 @@ $('controls').addEventListener('click',async()=>{
   padmap={...padUsual(),...(settings.pad || {})};
   fieldError('sensitivity');syncSensitivity();controlsNote('');renderKeymap();renderPadmap();
   $('controls-dialog').showModal();
+  syncNavActive();
   // The controller check runs only while this screen is open.
   await immediate('controller_open');
   if(!padTimer && $('controls-dialog').open){pollPad();padTimer=setInterval(pollPad,120);}
@@ -684,7 +781,7 @@ $('controls-form').addEventListener('submit',async event=>{
   controlsNote(state.error ? state.message : t('Controls saved for your next stream.'));
 });
 // Settings on the main menu: the language (the page loads again in it) and the update check.
-$('app-settings').addEventListener('click',()=>{$('app-settings-dialog').showModal();render(state);});
+$('app-settings').addEventListener('click',()=>{$('app-settings-dialog').showModal();syncNavActive();render(state);});
 $('language').addEventListener('change',async()=>{if(await immediate('language',{code:$('language').value})) location.reload();});
 async function start(){
   try{

@@ -5,9 +5,9 @@ import sys
 import threading
 import time
 
-from PyQt6.QtCore import QEvent, QObject, QRect, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter
-from PyQt6.QtWidgets import QApplication, QLabel
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter
+from PyQt6.QtWidgets import QApplication, QGraphicsDropShadowEffect, QLabel
 from chiaki_py.audio_sink import AudioSink
 from chiaki_py.controller import attach_controller
 from chiaki_py.gui import StreamDisplay
@@ -520,13 +520,38 @@ def describe_loss(cp_session):
 class StreamStats(StatsOverlay):
     visibility_changed = pyqtSignal(bool)
 
-    def __init__(self, video, fps_thread, describe=lambda: '', loss=lambda: ''):
-        super().__init__(video, fps_thread)
+    def __init__(self, video, fps_thread, describe=lambda: '', loss=lambda: '', show_stats=True):
+        super().__init__(video, fps_thread, show_stats=show_stats)
         self.describe = describe
         self.loss = loss
-        self.setFont(pixel_font(18))
-        self.setStyleSheet(f'color: {CREAM};')
-        self.setContentsMargins(18, 12, 18, 12)
+        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.setContentsMargins(0, 0, 0, 0)
+        font = QFont("Menlo")
+        font.setStyleHint(QFont.StyleHint.Monospace)
+        font.setPixelSize(11)
+        font.setWeight(QFont.Weight.DemiBold)
+        self.setFont(font)
+        self.setStyleSheet("color: rgba(255, 255, 255, 215); background: transparent;")
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(4.0)
+        shadow.setOffset(1.0, 1.0)
+        shadow.setColor(QColor(0, 0, 0, 220))
+        self.setGraphicsEffect(shadow)
+
+    def reposition(self) -> None:
+        if self._video is None:
+            return
+        self.move(self._video.mapToGlobal(QPoint(8, 4)))
+
+    def set_text(self, text: str) -> None:
+        parts = [line.strip() for line in text.splitlines() if line.strip()]
+        if parts and parts[0].startswith("STREAM / "):
+            parts[0] = parts[0].removeprefix("STREAM / ")
+        if len(parts) > 1 and "total" in parts[1]:
+            parts[1] = parts[1].split("·")[0].strip()
+        if len(parts) > 2:
+            parts[2] = parts[2].replace(" packet loss", "")
+        super().set_text(" · ".join(parts[:3]))
 
     def set_visible(self, visible):
         super().set_visible(visible)
@@ -538,10 +563,6 @@ class StreamStats(StatsOverlay):
         self.set_text('\n'.join(line for line in lines if line))
 
     def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor(INK))
-        painter.fillRect(0, 0, 4, self.height(), QColor(YELLOW))
-        painter.end()
         QLabel.paintEvent(self, event)
 
 
@@ -598,7 +619,7 @@ class Display(StreamDisplay):
         self.window.setWindowTitle('Orbit Play Player' + (f' · {name}' if name else ''))
         self.window.setWindowIcon(QIcon(str(ROOT / 'web/brand/icon.png')))
         self.window.setStyleSheet('''
-            QStatusBar { background: #352334; color: #f4ebd4; }
+            QStatusBar { background: #0B0F19; color: #E2E8F0; border-top: 1px solid #1E293B; }
             QStatusBar::item { border: none; }
         ''')
         self.window.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
@@ -608,7 +629,8 @@ class Display(StreamDisplay):
         self.window._stats_box.release()
         self.window._stats_box = StreamStats(self.window.video, self.fps_thread,
                                              lambda: describe_video(session.cp_session),
-                                             lambda: describe_loss(session.cp_session))
+                                             lambda: describe_loss(session.cp_session),
+                                             show_stats=bool(preferences.get('show_hud', True)))
         self.window._stats_box.start()
         self.inputs = PlayerInputs(self.window, self.window.video, session.cp_session,
                                    keymap=preferences['keys'], command=self.command,
@@ -633,6 +655,7 @@ class Display(StreamDisplay):
                                     self.toggle_mic, preferences['keys'], self.toggle_fullscreen, self.toggle_sound,
                                     self.toggle_mini)
         self.player_bar.set_sound(self.sound_on)
+        self.player_bar.stats.setChecked(bool(preferences.get('show_hud', True)))
         bar.addWidget(self.player_bar, 1)
         self.window._stats_box.visibility_changed.connect(self.player_bar.stats.setChecked)
         self.was_maximized = False

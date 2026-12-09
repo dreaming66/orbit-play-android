@@ -10,20 +10,16 @@ from .controls import default_keymap, label
 from .i18n import tr
 from .runtime import ROOT
 
-INK = '#352334'
-CREAM = '#f4ebd4'
-YELLOW = '#f0ef64'
-MUTED = '#d1becd'
+INK = '#0B0F19'
+CREAM = '#F8FAFC'
+YELLOW = '#38BDF8'
+MUTED = '#94A3B8'
+ACCENT = '#2563EB'
 _font_family = None
 
 
 def pixel_font(size, bold=False):
-    global _font_family
-    if _font_family is None:
-        font_id = QFontDatabase.addApplicationFont(str(ROOT / 'web/fonts/PixelifySans.ttf'))
-        families = QFontDatabase.applicationFontFamilies(font_id)
-        _font_family = families[0] if families else 'monospace'
-    font = QFont(_font_family)
+    font = QFont(".AppleSystemUIFont")
     font.setPixelSize(size)
     font.setBold(bold)
     return font
@@ -38,13 +34,13 @@ def logo(size, parent=None):
 
 
 BUTTON_STYLE = f'''
-    QPushButton {{ color: {CREAM}; background: transparent; border: 1px solid #776275;
-        padding: 8px 14px; }}
-    QPushButton:hover, QPushButton:checked {{ color: {YELLOW}; border-color: {YELLOW}; }}
-    QPushButton:focus {{ border: 1px solid {CREAM}; background: #241923; }}
-    QPushButton#resume {{ background: {YELLOW}; color: {INK}; border: 2px solid {YELLOW}; }}
+    QPushButton {{ color: {CREAM}; background: #161F33; border: 1px solid #2A3856;
+        border-radius: 8px; padding: 6px 13px; }}
+    QPushButton:hover, QPushButton:checked {{ color: #FFFFFF; background: #1D4ED8; border-color: {YELLOW}; }}
+    QPushButton:focus {{ border: 1px solid {CREAM}; background: #1E293B; }}
+    QPushButton#resume {{ background: {ACCENT}; color: #FFFFFF; border: 1px solid {YELLOW}; border-radius: 10px; padding: 8px 18px; }}
     QPushButton#resume:focus {{ border: 2px solid {CREAM}; }}
-    QPushButton#resume:hover {{ background: {CREAM}; }}
+    QPushButton#resume:hover {{ background: #1D4ED8; }}
 '''
 
 
@@ -122,7 +118,7 @@ class ControlsGuide(QDialog):
             for row, (key, action) in enumerate(rows):
                 key_label = QLabel(key)
                 key_label.setObjectName('key')
-                key_label.setStyleSheet('background: #241923; padding: 6px 8px;')
+                key_label.setStyleSheet('background: #161F33; border: 1px solid #2A3856; border-radius: 6px; padding: 6px 10px;')
                 grid.addWidget(key_label, row, 0)
                 action_label = QLabel(action)
                 action_label.setStyleSheet(f'color: {MUTED};')

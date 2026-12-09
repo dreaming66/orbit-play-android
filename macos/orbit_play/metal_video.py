@@ -75,6 +75,9 @@ class MetalVideoWidget(VideoMixin, QWidget):
     def paintEngine(self):
         return None
 
+    def paintEvent(self, event):
+        pass
+
     def _ensure_ctx(self):
         lib = _load()
         if lib is None:

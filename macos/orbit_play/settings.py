@@ -6,11 +6,12 @@ from .helper import FlowError
 from .i18n import tr
 
 DEFAULTS = {"resolution": 720, "fps": 60, "bitrate": 10000, "reconnect": True,
-            "codec": "h264", "hardware_decoding": True,
+            "codec": "h264", "hardware_decoding": True, "show_hud": True, "theme": "system",
             "rumble": "normal", "triggers": True, "haptics": True, "sound": True, "picture": "fit",
             "keyboard": True, "remote_control": False, "power_off": False, "fullscreen": False,
             "mouse_aim": False, "mouse_sensitivity": 5, "keys": default_keymap(), "pad": default_pad()}
 CODECS = ("h264", "hevc", "hevc_hdr")
+THEMES = ("system", "light", "dark")
 RUMBLE = ("off", "weak", "normal", "strong")
 # How the picture meets a window of another shape: all of it with black bars,
 # filling the window with its edges cropped, or stretched to the window.
@@ -38,7 +39,9 @@ def validate(value):
         raise FlowError("settings", tr("Choose a supported video codec and rumble strength."))
     if result["picture"] not in PICTURE:
         raise FlowError("settings", tr("Choose fit, fill or stretch for the picture."))
-    if any(type(result[name]) is not bool for name in ("hardware_decoding", "triggers", "haptics", "sound", "keyboard",
+    if result["theme"] not in THEMES:
+        raise FlowError("settings", tr("Invalid playback settings."))
+    if any(type(result[name]) is not bool for name in ("hardware_decoding", "show_hud", "triggers", "haptics", "sound", "keyboard",
                                                   "remote_control", "mouse_aim", "power_off", "fullscreen")):
         raise FlowError("settings", tr("Invalid playback settings."))
     if type(result["mouse_sensitivity"]) is not int or not 1 <= result["mouse_sensitivity"] <= 10:

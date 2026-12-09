@@ -77,6 +77,17 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(settings.hardware_decoder('linux'), 'vulkan')
         self.assertEqual(settings.hardware_decoder('freebsd14'), '')
 
+    def test_hud_and_theme_settings_validate(self):
+        defaults = settings.validate({})
+        self.assertIs(defaults['show_hud'], True)
+        self.assertEqual(defaults['theme'], 'system')
+        for theme in ('system', 'light', 'dark'):
+            self.assertEqual(settings.validate({'theme': theme})['theme'], theme)
+        self.assertIs(settings.validate({'show_hud': False})['show_hud'], False)
+        for bad in ({'show_hud': 'yes'}, {'theme': 'neon'}):
+            with self.subTest(bad=bad), self.assertRaises(FlowError):
+                settings.validate(bad)
+
     def test_native_settings_follow_codec_decoder_and_rumble(self):
         from chiaki_py.lib import RumbleHapticsIntensity
         from chiaki_py.lib.core.common import Codec
