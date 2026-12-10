@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/pion/ice/v4"
 	"github.com/pion/rtcp"
 	"github.com/pion/webrtc/v4"
 	"github.com/pion/webrtc/v4/pkg/media"
@@ -17,6 +18,8 @@ import (
 type GatewayConfig struct {
 	STUNServers []string
 	PublicIP    string
+	UDPMux      ice.UDPMux
+	TCPMux      ice.TCPMux
 }
 
 type GatewaySession struct {
@@ -99,6 +102,18 @@ func (s *GatewaySession) setupPeerConnection(iceServers []webrtc.ICEServer) erro
 	se := webrtc.SettingEngine{}
 	if s.cfg.PublicIP != "" {
 		se.SetNAT1To1IPs([]string{s.cfg.PublicIP}, webrtc.ICECandidateTypeHost)
+	}
+	if s.cfg.UDPMux != nil {
+		se.SetICEUDPMux(s.cfg.UDPMux)
+	}
+	if s.cfg.TCPMux != nil {
+		se.SetICETCPMux(s.cfg.TCPMux)
+		se.SetNetworkTypes([]webrtc.NetworkType{
+			webrtc.NetworkTypeUDP4,
+			webrtc.NetworkTypeUDP6,
+			webrtc.NetworkTypeTCP4,
+			webrtc.NetworkTypeTCP6,
+		})
 	}
 	m := &webrtc.MediaEngine{}
 	if err := m.RegisterCodec(webrtc.RTPCodecParameters{

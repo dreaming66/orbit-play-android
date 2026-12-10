@@ -98,6 +98,9 @@ export class DualSenseWebDriver {
     this.playerIndex = 1;
     this.triggersEnabled = true;
     this.rumbleScale = 1.0;
+    this.batteryPct = null;
+    this.batteryCharging = false;
+    this.onTelemetry = null;
 
     this._btSeq = 0;
     this._outputQueued = false;
@@ -243,6 +246,17 @@ export class DualSenseWebDriver {
       s.t1Y = (b39 << 4) | ((b38 & 0xf0) >> 4);
     } else {
       s.t1Id = -1;
+    }
+
+    // Battery status byte (USB payload[52], BT payload[53])
+    if (data.byteLength >= off + 53) {
+      const batt = data.getUint8(off + 52);
+      const lvl = Math.min(8, batt & 0x0f);
+      this.batteryPct = Math.min(100, Math.round(((lvl + 0.5) / 9) * 100));
+      this.batteryCharging = !!(batt & 0x10);
+    }
+    if (this.onTelemetry) {
+      this.onTelemetry(s, this.batteryPct, this.batteryCharging);
     }
   }
 

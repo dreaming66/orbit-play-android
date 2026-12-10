@@ -1,111 +1,269 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#070A11">
-  <title>Orbit Play Web · Cloud & LAN Streamer</title>
+  <meta id="meta-theme" name="theme-color" content="#080B12">
+  <title>Orbit Play Web Service</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" defer src="/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="dot"></span>
-      <strong>Orbit Play Web</strong>
-      <span class="tag">Route A · WebRTC + WebHID</span>
-    </div>
-    <div class="top-actions">
-      <span id="hid-badge" class="pill">等待连接手柄</span>
-      <button id="btn-hid" class="btn secondary" type="button">连接 DualSense (WebHID)</button>
-      <button id="btn-theme" class="btn icon" type="button" title="切换浅色/深色">◐</button>
-    </div>
-  </header>
-
-  <main class="shell">
-    <section id="setup-view" class="grid">
-      <div class="card hero">
-        <div class="hero-head">
-          <div>
-            <h1>浏览器零插件远程游玩 PS5</h1>
-            <p class="sub">直连自建网关 WebRTC 零转码视频流，Chrome 桌面端通过 WebHID 原生支持自适应扳机、陀螺仪与双指触摸板。</p>
+  <main id="login-view" class="login-shell" hidden>
+    <section class="surface login-card" aria-labelledby="login-heading">
+      <div class="brand-lockup">
+        <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M5 12h14"></path>
+          <ellipse cx="12" cy="12" rx="4.5" ry="9"></ellipse>
+        </svg>
+        <span class="brand-title">Orbit Play Web</span>
+      </div>
+      <h1 id="login-heading">访问验证</h1>
+      <p class="muted">请输入服务访问密码以连接云端与家庭主机。</p>
+      <form id="login-form" class="stack" novalidate>
+        <label class="field">
+          <span>访问密码</span>
+          <div class="pw-wrap">
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="输入访问密码" required>
+            <button id="btn-pw-toggle" class="icon-btn" type="button" aria-label="显示或隐藏密码">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
           </div>
-          <span id="conn-state" class="pill">未连接</span>
-        </div>
-
-        <div class="controls-row">
-          <label>选择主机
-            <select id="host-select"></select>
-          </label>
-          <label>连接路线
-            <select id="route-select">
-              <option value="auto" selected>自动（内网直连 / Orbit Link 中继）</option>
-              <option value="away">强制 Orbit Link 远程中继</option>
-              <option value="lan">仅内网直连</option>
-            </select>
-          </label>
-          <label>分辨率
-            <select id="res-select">
-              <option value="1920x1080">1080p Full HD</option>
-              <option value="1280x720" selected>720p 低延迟</option>
-              <option value="960x540">540p 弱网</option>
-            </select>
-          </label>
-          <label>帧率
-            <select id="fps-select">
-              <option value="60" selected>60 FPS</option>
-              <option value="30">30 FPS</option>
-            </select>
-          </label>
-          <label>码率 (Mbps)
-            <input id="bitrate-input" type="number" min="2" max="50" step="1" value="14">
-          </label>
-        </div>
-
-        <div class="cta-row">
-          <button id="btn-play" class="btn primary big" type="button">开始网页串流</button>
-          <button id="btn-wakeup" class="btn secondary" type="button">唤醒主机</button>
-          <button id="btn-import" class="btn ghost" type="button">导入本机 Orbit Play 配对</button>
-        </div>
-
-        <div class="mini-tools">
-          <label class="toggle"><input id="chk-triggers" type="checkbox" checked><span>自适应扳机反馈</span></label>
-          <label class="toggle"><input id="chk-hud" type="checkbox" checked><span>左上角极简 HUD</span></label>
-          <button id="btn-test-trig" class="btn ghost small" type="button">测试扳机阻尼</button>
-        </div>
-        <p id="status-msg" class="msg" hidden></p>
-      </div>
-
-      <div class="card">
-        <h2>配对新主机（首次或中继 `127.0.0.1`）</h2>
-        <p class="sub">在你的服务器通过 <code>orbit-link-node</code> 转发时，主机 IP 填 <code>127.0.0.1</code> 即可；局域网调试填 PS5 内网 IP。</p>
-        <form id="pair-form" class="pair-form">
-          <label>名称<input id="pair-name" placeholder="PS5 客厅" value="PS5"></label>
-          <label>主机 IP<input id="pair-host" placeholder="127.0.0.1 或 PS5 IP" required></label>
-          <label>Account ID (Base64)<input id="pair-account" placeholder="8字节 Base64 (如 AAAAAAAAAAA=)" required></label>
-          <label>PS5 8位配对码<input id="pair-pin" placeholder="00000000" maxlength="8" required></label>
-          <button class="btn primary" type="submit">配对并保存</button>
-        </form>
-      </div>
-    </section>
-
-    <section id="player-view" class="player-wrap" hidden>
-      <div class="stage" id="stage">
-        <video id="video" autoplay playsinline></video>
-        <div id="hud" class="hud">Connecting…</div>
-        <div class="player-toolbar">
-          <button id="btn-unmute" class="btn secondary small" type="button">开启声音</button>
-          <button id="btn-idr" class="btn secondary small" type="button">刷新关键帧</button>
-          <button id="btn-fullscreen" class="btn secondary small" type="button">全屏</button>
-          <button id="btn-stop" class="btn danger small" type="button">断开串流</button>
-        </div>
-      </div>
-
-      <div id="pin-bar" class="card pin-bar" hidden>
-        <label>PS5 登录密码：<input id="login-pin" maxlength="4" inputmode="numeric" placeholder="0000"></label>
-        <button id="btn-send-pin" class="btn primary small" type="button">发送</button>
-      </div>
+        </label>
+        <label class="check-row">
+          <input id="login-remember" type="checkbox" checked>
+          <span>在此浏览器保持登录 7 天</span>
+        </label>
+        <p id="login-error" class="alert err" role="alert" hidden></p>
+        <button id="btn-login" class="btn primary lg" type="submit">解锁控制台</button>
+      </form>
     </section>
   </main>
+
+  <div id="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-lockup">
+          <svg class="brand-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M5 12h14"></path>
+            <ellipse cx="12" cy="12" rx="4.5" ry="9"></ellipse>
+          </svg>
+          <span class="brand-title">Orbit Play Web</span>
+          <span id="tunnel-badge" class="status-pill">检测隧道…</span>
+        </div>
+
+        <div class="top-controls">
+          <span id="hid-badge" class="status-pill">未连接 WebHID 手柄</span>
+          <button id="btn-hid" class="btn secondary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+              <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"></path>
+            </svg>
+            <span>连接 DualSense</span>
+          </button>
+          <button id="btn-theme" class="icon-btn" type="button" title="切换浅色/深色主题" aria-label="切换浅色或深色主题">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button id="btn-logout" class="btn ghost" type="button" hidden>退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace" id="dashboard-view">
+      <div id="https-banner" class="alert warn" hidden>
+        当前通过非 HTTPS 远程地址访问，Chrome 将限制 WebHID（自适应扳机/陀螺仪）。请改用 <code>https://</code> 访问以启用完整手柄功能。
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="surface primary-panel" aria-labelledby="stream-heading">
+          <div class="panel-head">
+            <div>
+              <h1 id="stream-heading">云端串流控制台</h1>
+              <p class="muted">直连 WebRTC 零转码推流，支持家庭内网直连与 Orbit Link 中继隧道。</p>
+            </div>
+            <span id="conn-badge" class="status-pill">待命</span>
+          </div>
+
+          <div class="field-grid two-col">
+            <label class="field">
+              <span>目标主机</span>
+              <select id="host-select"></select>
+            </label>
+            <label class="field">
+              <span>连接路由</span>
+              <select id="route-select">
+                <option value="auto" selected>自动选择（内网直连 / Orbit Link 中继）</option>
+                <option value="away">强制走 Orbit Link 远程中继</option>
+                <option value="lan">仅局域网直连</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="preset-row">
+            <div class="preset-group">
+              <span class="field-label">清晰度</span>
+              <div class="segmented" id="res-group" role="radiogroup" aria-label="清晰度">
+                <button type="button" class="seg-btn" data-res="1920x1080">1080p</button>
+                <button type="button" class="seg-btn active" data-res="1280x720">720p</button>
+                <button type="button" class="seg-btn" data-res="960x540">540p</button>
+              </div>
+            </div>
+
+            <div class="preset-group">
+              <span class="field-label">帧率</span>
+              <div class="segmented" id="fps-group" role="radiogroup" aria-label="帧率">
+                <button type="button" class="seg-btn active" data-fps="60">60 FPS</button>
+                <button type="button" class="seg-btn" data-fps="30">30 FPS</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bitrate-row">
+            <div class="bitrate-head">
+              <span class="field-label">目标码率</span>
+              <span id="bitrate-readout" class="mono-num">14 Mbps</span>
+            </div>
+            <input id="bitrate-range" type="range" min="2" max="50" step="1" value="14">
+          </div>
+
+          <div class="cta-actions">
+            <button id="btn-play" class="btn primary lg" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6,4 20,12 6,20"></polygon>
+              </svg>
+              <span>开始网页串流</span>
+            </button>
+            <button id="btn-wakeup" class="btn secondary" type="button">唤醒主机</button>
+            <button id="btn-import" class="btn ghost" type="button">刷新本机配对</button>
+          </div>
+
+          <p id="status-msg" class="alert" role="status" hidden></p>
+        </section>
+
+        <section class="surface controller-panel" aria-labelledby="ctrl-heading">
+          <div class="panel-head compact">
+            <div>
+              <h2 id="ctrl-heading">DualSense 手柄反馈</h2>
+              <p id="ctrl-subtitle" class="muted">连接 Chrome WebHID 后可直驱自适应扳机与 6 轴体感。</p>
+            </div>
+            <span id="batt-pill" class="status-pill mono-num" hidden>--%</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <span class="tele-label">L2 扳机</span>
+              <div class="bar-track"><div id="bar-l2" class="bar-fill"></div></div>
+            </div>
+            <div class="tele-box">
+              <span class="tele-label">R2 扳机</span>
+              <div class="bar-track"><div id="bar-r2" class="bar-fill"></div></div>
+            </div>
+            <div class="stick-row">
+              <div class="stick-box" title="左摇杆"><span id="dot-l" class="stick-dot"></span></div>
+              <div class="touch-box" title="触摸板"><span id="dot-touch" class="touch-dot" hidden></span></div>
+              <div class="stick-box" title="右摇杆"><span id="dot-r" class="stick-dot"></span></div>
+            </div>
+          </div>
+
+          <div class="preset-group">
+            <span class="field-label">马达震动强度</span>
+            <div class="segmented" id="rumble-group">
+              <button type="button" class="seg-btn" data-rumble="0">关闭</button>
+              <button type="button" class="seg-btn" data-rumble="0.45">柔和</button>
+              <button type="button" class="seg-btn active" data-rumble="1.0">标准</button>
+              <button type="button" class="seg-btn" data-rumble="1.25">强劲</button>
+            </div>
+          </div>
+
+          <div class="switch-list">
+            <label class="check-row">
+              <input id="chk-triggers" type="checkbox" checked>
+              <span>启用自适应扳机阻力（USB / 蓝牙）</span>
+            </label>
+            <label class="check-row">
+              <input id="chk-hud" type="checkbox" checked>
+              <span>画面左上角显示极简性能 HUD</span>
+            </label>
+          </div>
+
+          <div class="trigger-test-row">
+            <button id="btn-trig-weapon" class="btn secondary sm" type="button">测试武器阻尼</button>
+            <button id="btn-trig-pulse" class="btn secondary sm" type="button">测试连发震动</button>
+            <button id="btn-trig-off" class="btn ghost sm" type="button">复位扳机</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="surface manage-panel">
+        <details id="manage-details">
+          <summary>主机列表、配对与 Orbit Link 网络设置</summary>
+          <div class="manage-grid">
+            <div class="stack">
+              <h3>已保存主机</h3>
+              <ul id="console-list" class="console-list"></ul>
+            </div>
+
+            <form id="pair-form" class="stack">
+              <h3>配对新主机</h3>
+              <div class="field-grid two-col">
+                <label class="field"><span>显示名称</span><input id="pair-name" value="PS5" placeholder="PS5 客厅"></label>
+                <label class="field"><span>主机 IP（中继填 127.0.0.1）</span><input id="pair-host" placeholder="192.168.1.8 或 127.0.0.1" required></label>
+              </div>
+              <div class="field-grid two-col">
+                <label class="field"><span>Account ID (Base64)</span><input id="pair-account" placeholder="8 字节 Base64" required></label>
+                <label class="field"><span>PS5 8 位配对码</span><input id="pair-pin" maxlength="8" inputmode="numeric" placeholder="00000000" required></label>
+              </div>
+              <button class="btn secondary" type="submit">配对并保存</button>
+            </form>
+
+            <form id="link-join-form" class="stack">
+              <h3>通过 Away Code 加入 Orbit Link</h3>
+              <div class="field-grid two-col">
+                <label class="field"><span>Orbit Link 服务器</span><input id="link-server" placeholder="http://127.0.0.1:8080"></label>
+                <label class="field"><span>PS5 Away Code</span><input id="link-code" placeholder="ABCD-EFGH" required></label>
+              </div>
+              <button class="btn secondary" type="submit">加入远程网络</button>
+            </form>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <section id="player-view" class="player-shell" hidden>
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline></video>
+        <div id="hud" class="hud mono-num">Connecting…</div>
+
+        <div class="stage-bar" id="stage-bar">
+          <button id="btn-unmute" class="bar-btn" type="button">开启声音</button>
+          <input id="vol-slider" class="vol-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="音量">
+          <button id="btn-fit" class="bar-btn" type="button">适应</button>
+          <button id="btn-ps" class="bar-btn" type="button">PS 键</button>
+          <button id="btn-idr" class="bar-btn" type="button">关键帧</button>
+          <button id="btn-hud-toggle" class="bar-btn" type="button">HUD</button>
+          <button id="btn-fullscreen" class="bar-btn" type="button">全屏</button>
+          <button id="btn-stop" class="bar-btn danger" type="button">断开</button>
+        </div>
+
+        <div id="pin-modal" class="pin-overlay" hidden>
+          <div class="surface pin-card">
+            <h3>请输入 PS5 4 位登录密码</h3>
+            <div class="pw-wrap">
+              <input id="login-pin" maxlength="4" inputmode="numeric" placeholder="0000">
+              <button id="btn-send-pin" class="btn primary sm" type="button">确认</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
 </body>
 </html>

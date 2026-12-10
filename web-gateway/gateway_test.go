@@ -158,3 +158,45 @@ func TestWebRTCPeerConnectionOfferAnswer(t *testing.T) {
 	}
 	_ = websocket.CloseNormalClosure
 }
+
+func TestAuthAndAutoTLS(t *testing.T) {
+	dir := t.TempDir()
+	auth := NewAuthManager(dir, "s3cr3t-pass!")
+	if !auth.Enabled() {
+		t.Fatalf("expected auth enabled")
+	}
+
+	// Protected endpoint must reject unauthenticated request
+	req := httptest.NewRequest(http.MethodGet, "/api/hosts", nil)
+	rec := httptest.NewRecorder()
+	auth.RequireAuth(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 unauthorized, got %d", rec.Code)
+	}
+
+	// Wrong password rejected; correct password issues valid session token
+	if ok, _ := auth.VerifyPassword("1.2.3.4", "wrong"); ok {
+		t.Fatalf("wrong password should fail")
+	}
+	if ok, _ := auth.VerifyPassword("1.2.3.4", "s3cr3t-pass!"); !ok {
+		t.Fatalf("correct password should succeed")
+	}
+	tok := auth.IssueSessionToken(24 * 60 * 60 * 1e9)
+	if !auth.VerifyToken(tok) || auth.VerifyToken(tok+"tamper") {
+		t.Fatalf("HMAC token verification mismatch")
+	}
+
+	// Auto-TLS generation
+	certPath, keyPath, err := EnsureAutoTLS(dir, "192.0.2.10")
+	if err != nil {
+		t.Fatalf("EnsureAutoTLS failed: %v", err)
+	}
+	if _, err := os.Stat(certPath); err != nil {
+		t.Fatalf("missing cert: %v", err)
+	}
+	if _, err := os.Stat(keyPath); err != nil {
+		t.Fatalf("missing key: %v", err)
+	}
+}
